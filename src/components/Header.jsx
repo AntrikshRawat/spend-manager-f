@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   LuBell,
   LuCheck,
@@ -127,7 +127,7 @@ function NotificationDropdown({ onClose }) {
             {visibleNotifications.map((note, idx) => (
               <li
                 key={note.id || note._id || idx}
-                className="px-5 py-3.5 hover:bg-glass-weak transition-colors duration-200"
+                className="px-5 py-3.5 hover:bg-[var(--glass-popup-inner)] transition-colors duration-200"
               >
                 <div className="flex items-start gap-3">
                   <Avatar
@@ -160,7 +160,7 @@ function NotificationDropdown({ onClose }) {
       </div>
 
       {!loading && !error && notifications.length > 5 && (
-        <div className="p-3.5 border-t sense-divider bg-glass-weak">
+        <div className="p-3.5 border-t sense-divider bg-[var(--glass-popup-inner)]">
           <Button
             variant="primary"
             size="sm"
@@ -181,6 +181,7 @@ function NotificationDropdown({ onClose }) {
 export default function Header({ children }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutMessage, setLogoutMessage] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -188,6 +189,7 @@ export default function Header({ children }) {
 
   const searchRef = useRef(null);
   const notificationRef = useRef(null);
+  const mobileMenuRef = useRef(null);
   const logoutTimeoutRef = useRef(null);
 
   const createdAccounts = useAccountStore((a) => a.createdAccounts);
@@ -233,6 +235,7 @@ export default function Header({ children }) {
     setIsMobileMenuOpen(false);
     setIsNotificationOpen(false);
     setIsSearchOpen(false);
+    setIsProfileOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -246,18 +249,50 @@ export default function Header({ children }) {
       ) {
         setIsNotificationOpen(false);
       }
+      if (
+        mobileMenuRef.current &&
+        !mobileMenuRef.current.contains(e.target)
+      ) {
+        setIsMobileMenuOpen(false);
+      }
     };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    document.addEventListener("pointerdown", handleOutside);
+    return () => document.removeEventListener("pointerdown", handleOutside);
   }, []);
 
   const toggleMobileMenu = () => {
-    setIsMobileMenuOpen((prev) => !prev);
+    setIsMobileMenuOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setIsNotificationOpen(false);
+        setIsSearchOpen(false);
+      }
+      return next;
+    });
   };
 
   const toggleNotifications = () => {
-    setIsNotificationOpen((prev) => !prev);
+    setIsNotificationOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setIsMobileMenuOpen(false);
+        setIsSearchOpen(false);
+      }
+      return next;
+    });
   };
+
+  const handleProfileOpenChange = useCallback((open) => {
+    setIsProfileOpen(open);
+    if (open) {
+      setIsMobileMenuOpen(false);
+      setIsNotificationOpen(false);
+      setIsSearchOpen(false);
+    }
+  }, []);
+
+  const hasMobilePopup =
+    isMobileMenuOpen || isNotificationOpen || isSearchOpen || isProfileOpen;
 
   const handleLogout = async () => {
     setIsMobileMenuOpen(false);
@@ -299,19 +334,19 @@ export default function Header({ children }) {
 
     const pages = user
       ? [
-        { id: "home", title: "Home", subtitle: "Overview & features", to: "/", tag: "Page" },
-        { id: "accounts", title: "My Accounts", subtitle: "All spending groups", to: "/my-accounts", tag: "Page" },
-        { id: "create", title: "Create Account", subtitle: "New personal or shared group", to: "/create-account", tag: "Page" },
-        { id: "notifications", title: "Notifications", subtitle: "Recent activity updates", to: "/notifications", tag: "Page" },
-        { id: "password", title: "Change Password", subtitle: "Update security settings", to: "/change-password", tag: "Page" },
-        { id: "about", title: "About SpendMNR", subtitle: "Platform overview", to: "/about", tag: "Page" },
-      ]
+          { id: "home", title: "Home", subtitle: "Overview & features", to: "/", tag: "Page" },
+          { id: "accounts", title: "My Accounts", subtitle: "All spending groups", to: "/my-accounts", tag: "Page" },
+          { id: "create", title: "Create Account", subtitle: "New personal or shared group", to: "/create-account", tag: "Page" },
+          { id: "notifications", title: "Notifications", subtitle: "Recent activity updates", to: "/notifications", tag: "Page" },
+          { id: "password", title: "Change Password", subtitle: "Update security settings", to: "/change-password", tag: "Page" },
+          { id: "about", title: "About SpendMNR", subtitle: "Platform overview", to: "/about", tag: "Page" },
+        ]
       : [
-        { id: "home", title: "Home", subtitle: "Overview & features", to: "/", tag: "Page" },
-        { id: "about", title: "About SpendMNR", subtitle: "Platform overview", to: "/about", tag: "Page" },
-        { id: "login", title: "Login", subtitle: "Sign in to your account", to: "/login", tag: "Page" },
-        { id: "signup", title: "Sign Up", subtitle: "Create a free profile", to: "/signup", tag: "Page" },
-      ];
+          { id: "home", title: "Home", subtitle: "Overview & features", to: "/", tag: "Page" },
+          { id: "about", title: "About SpendMNR", subtitle: "Platform overview", to: "/about", tag: "Page" },
+          { id: "login", title: "Login", subtitle: "Sign in to your account", to: "/login", tag: "Page" },
+          { id: "signup", title: "Sign Up", subtitle: "Create a free profile", to: "/signup", tag: "Page" },
+        ];
 
     const combined = [...accounts, ...pages];
     if (!q) return combined.slice(0, 6);
@@ -345,7 +380,7 @@ export default function Header({ children }) {
           aria-modal="true"
         >
           <GlassCard
-            variant="strong"
+            variant="popup"
             padding="lg"
             className="flex flex-col items-center gap-4 text-center max-w-xs w-full"
           >
@@ -370,10 +405,24 @@ export default function Header({ children }) {
         </div>
       )}
 
+      {/* Mobile Scrim behind active top popups */}
+      {hasMobilePopup && (
+        <div
+          className="min-[900px]:hidden fixed inset-0 z-40 sense-backdrop-soft sense-enter"
+          aria-hidden="true"
+          onClick={() => {
+            setIsMobileMenuOpen(false);
+            setIsNotificationOpen(false);
+            setIsSearchOpen(false);
+          }}
+        />
+      )}
+
       {/* Sense Bento Shell */}
       <div
-        className={`max-w-[1440px] mx-auto p-3 sm:p-5 lg:p-6 min-h-screen flex flex-col min-[900px]:flex-row gap-[var(--gap)] transition-all duration-300 ${isLoggingOut ? "blur-sm pointer-events-none select-none" : ""
-          }`}
+        className={`max-w-[1440px] mx-auto p-3 sm:p-5 lg:p-6 min-h-screen flex flex-col min-[900px]:flex-row gap-[var(--gap)] transition-all duration-300 ${
+          isLoggingOut ? "blur-sm pointer-events-none select-none" : ""
+        }`}
       >
         {/* Floating Glass Sidebar (Desktop >= 900px) */}
         <aside className="hidden min-[900px]:flex flex-col w-60 xl:w-64 shrink-0 sticky top-6 self-start max-h-[calc(100vh-48px)]">
@@ -459,7 +508,7 @@ export default function Header({ children }) {
         {/* Main Right Column */}
         <div className="flex-1 min-w-0 flex flex-col gap-[var(--gap)] pb-24 min-[900px]:pb-4">
           {/* Top Bar */}
-          <header className="relative z-30 flex items-center justify-between gap-3">
+          <header className="relative z-50 flex items-center justify-between gap-3">
             {/* Mobile Brand Lockup (<900px) */}
             <Link
               to="/"
@@ -479,8 +528,14 @@ export default function Header({ children }) {
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   setIsSearchOpen(true);
+                  setIsNotificationOpen(false);
+                  setIsMobileMenuOpen(false);
                 }}
-                onFocus={() => setIsSearchOpen(true)}
+                onFocus={() => {
+                  setIsSearchOpen(true);
+                  setIsNotificationOpen(false);
+                  setIsMobileMenuOpen(false);
+                }}
                 onKeyDown={handleSearchKeyDown}
                 onClear={() => setSearchQuery("")}
                 placeholder="Search..."
@@ -508,13 +563,13 @@ export default function Header({ children }) {
                               setIsSearchOpen(false);
                               setSearchQuery("");
                             }}
-                            className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-glass-weak transition-colors duration-200 cursor-pointer sense-focus-ring"
+                            className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--glass-popup-inner)] transition-colors duration-200 cursor-pointer sense-focus-ring"
                           >
                             <div className="min-w-0">
                               <p className="text-[13px] font-medium text-ink truncate">
                                 {item.title}
                               </p>
-                              <p className="text-[11px] text-muted truncate">
+                              <p className="text-[11px] text-secondary truncate">
                                 {item.subtitle}
                               </p>
                             </div>
@@ -558,8 +613,9 @@ export default function Header({ children }) {
                     }
                   >
                     <LuBell
-                      className={`w-4 h-4 ${isNotificationOpen ? "text-accent" : "text-ink"
-                        }`}
+                      className={`w-4 h-4 ${
+                        isNotificationOpen ? "text-accent" : "text-ink"
+                      }`}
                       strokeWidth={1.65}
                     />
                   </Button>
@@ -572,7 +628,10 @@ export default function Header({ children }) {
               )}
 
               {user ? (
-                <ProfileMenu onLogout={handleLogout} />
+                <ProfileMenu
+                  onLogout={handleLogout}
+                  onOpenChange={handleProfileOpenChange}
+                />
               ) : (
                 <div className="hidden sm:flex items-center gap-2">
                   <Button variant="secondary" size="sm" to="/login">
@@ -584,105 +643,118 @@ export default function Header({ children }) {
                 </div>
               )}
 
-              {/* Mobile Drawer Toggle (<900px) */}
-              <Button
-                variant="icon"
-                onClick={toggleMobileMenu}
-                aria-label="Toggle navigation menu"
-                aria-expanded={isMobileMenuOpen}
-                className="min-[900px]:hidden"
-              >
-                {isMobileMenuOpen ? (
-                  <LuX className="w-4 h-4" strokeWidth={1.75} />
-                ) : (
-                  <LuMenu className="w-4 h-4" strokeWidth={1.75} />
-                )}
-              </Button>
-            </div>
-          </header>
+              {/* Mobile Menu Popup Trigger + Overlay (<900px) */}
+              <div className="relative min-[900px]:hidden" ref={mobileMenuRef}>
+                <Button
+                  variant="icon"
+                  onClick={toggleMobileMenu}
+                  aria-label="Toggle navigation menu"
+                  aria-expanded={isMobileMenuOpen}
+                  className={
+                    isMobileMenuOpen
+                      ? "!bg-[var(--surface-white)] !shadow-chip"
+                      : ""
+                  }
+                >
+                  {isMobileMenuOpen ? (
+                    <LuX className="w-4 h-4 text-accent" strokeWidth={1.75} />
+                  ) : (
+                    <LuMenu className="w-4 h-4 text-ink" strokeWidth={1.75} />
+                  )}
+                </Button>
 
-          {/* Mobile Collapsible Glass Drawer (<900px) */}
-          {isMobileMenuOpen && (
-            <GlassCard
-              variant="strong"
-              padding="md"
-              className="min-[900px]:hidden space-y-3 sense-enter z-30"
-            >
-              <NavSectionLabel>Navigation</NavSectionLabel>
-              <div className="grid grid-cols-2 gap-2">
-                <NavItem
-                  to="/"
-                  icon={LuHouse}
-                  label="Home"
-                  end
-                  onClick={() => setIsMobileMenuOpen(false)}
-                />
-                <NavItem
-                  to="/about"
-                  icon={LuInfo}
-                  label="About"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                />
-                {user ? (
-                  <>
-                    <NavItem
-                      to="/my-accounts"
-                      icon={LuWallet}
-                      label="My Accounts"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    />
-                    <NavItem
-                      to="/create-account"
-                      icon={LuPlus}
-                      label="Create Account"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    />
-                    <NavItem
-                      to="/notifications"
-                      icon={LuBell}
-                      label="Notifications"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    />
-                    <NavItem
-                      to="/change-password"
-                      icon={LuLock}
-                      label="Password"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <NavItem
-                      to="/login"
-                      icon={LuLogIn}
-                      label="Login"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    />
-                    <NavItem
-                      to="/signup"
-                      icon={LuUserPlus}
-                      label="Sign Up"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    />
-                  </>
+                {isMobileMenuOpen && (
+                  <PopoverSurface className="max-sm:fixed max-sm:inset-x-3 max-sm:top-18 max-sm:w-auto sm:absolute sm:right-0 sm:mt-3 sm:w-80 z-50 sense-enter p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <NavSectionLabel className="!pt-0 !pb-0">
+                        Navigation
+                      </NavSectionLabel>
+                      <Button
+                        variant="icon"
+                        size="sm"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        aria-label="Close navigation menu"
+                      >
+                        <LuX className="w-4 h-4" strokeWidth={1.75} />
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <NavItem
+                        to="/"
+                        icon={LuHouse}
+                        label="Home"
+                        end
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      />
+                      <NavItem
+                        to="/about"
+                        icon={LuInfo}
+                        label="About"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      />
+                      {user ? (
+                        <>
+                          <NavItem
+                            to="/my-accounts"
+                            icon={LuWallet}
+                            label="My Accounts"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          />
+                          <NavItem
+                            to="/create-account"
+                            icon={LuPlus}
+                            label="Create Account"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          />
+                          <NavItem
+                            to="/notifications"
+                            icon={LuBell}
+                            label="Notifications"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          />
+                          <NavItem
+                            to="/change-password"
+                            icon={LuLock}
+                            label="Password"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <NavItem
+                            to="/login"
+                            icon={LuLogIn}
+                            label="Login"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          />
+                          <NavItem
+                            to="/signup"
+                            icon={LuUserPlus}
+                            label="Sign Up"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          />
+                        </>
+                      )}
+                    </div>
+                    {user && (
+                      <>
+                        <Divider />
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          leadingIcon={LuLogOut}
+                          onClick={handleLogout}
+                          className="w-full"
+                        >
+                          Log out
+                        </Button>
+                      </>
+                    )}
+                  </PopoverSurface>
                 )}
               </div>
-              {user && (
-                <>
-                  <Divider />
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    leadingIcon={LuLogOut}
-                    onClick={handleLogout}
-                    className="w-full"
-                  >
-                    Log out
-                  </Button>
-                </>
-              )}
-            </GlassCard>
-          )}
+            </div>
+          </header>
 
           {/* Main Page Content */}
           <main className="flex-1 min-w-0">{children}</main>
@@ -692,10 +764,12 @@ export default function Header({ children }) {
       {/* Mobile Floating Bottom Glass Navigation (<900px) */}
       <nav
         aria-label="Mobile navigation"
-        className="min-[900px]:hidden fixed bottom-3 inset-x-3 z-40"
+        className={`min-[900px]:hidden fixed bottom-3 inset-x-3 ${
+          hasMobilePopup ? "z-30" : "z-40"
+        }`}
       >
         <GlassCard
-          variant="strong"
+          variant="popup"
           padding="none"
           className="px-2 py-1.5 flex items-center justify-around gap-1"
         >

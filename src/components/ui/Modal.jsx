@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { LuX } from "react-icons/lu";
 import GlassCard from "./GlassCard";
 import Button from "./Button";
@@ -13,7 +14,7 @@ const MAX_WIDTHS = {
 };
 
 /**
- * Modal — GlassCard strong surface over blurred frosted backdrop overlay.
+ * Modal — High-legibility frosted glass modal rendered via portal over a blurred backdrop overlay.
  */
 export function Modal({
   isOpen,
@@ -42,31 +43,31 @@ export function Modal({
 
   const widthClass = MAX_WIDTHS[maxWidth] || MAX_WIDTHS.md;
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sense-backdrop sense-enter"
+      className="fixed inset-0 z-[9990] flex items-center justify-center p-4 sense-backdrop sense-enter"
       role="dialog"
       aria-modal="true"
       onClick={closeOnBackdrop && onClose ? onClose : undefined}
     >
       <GlassCard
-        variant="strong"
+        variant="popup"
         padding="none"
         className={`w-full ${widthClass} max-h-[90vh] flex flex-col overflow-hidden ${className}`.trim()}
         onClick={(e) => e.stopPropagation()}
       >
         {(title || showCloseButton) && (
-          <div className="shrink-0 flex items-center justify-between gap-3 px-6 py-5 border-b sense-divider">
+          <div className="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 py-4 sm:py-5 border-b sense-divider">
             <div className="flex items-center gap-3 min-w-0">
               {icon && <div className="shrink-0">{icon}</div>}
               <div className="min-w-0">
                 {title && (
-                  <h2 className="text-[18px] font-semibold text-ink truncate">
+                  <h2 className="text-[17px] sm:text-[18px] font-semibold text-ink truncate">
                     {title}
                   </h2>
                 )}
                 {subtitle && (
-                  <p className="text-[12px] text-muted mt-0.5 truncate">
+                  <p className="text-[12px] text-secondary mt-0.5 truncate">
                     {subtitle}
                   </p>
                 )}
@@ -85,27 +86,33 @@ export function Modal({
           </div>
         )}
 
-        <div className={`flex-1 min-h-0 overflow-y-auto p-6 ${bodyClassName}`.trim()}>
+        <div className={`flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 ${bodyClassName}`.trim()}>
           {children}
         </div>
 
         {footer && (
-          <div className="shrink-0 px-6 py-4 border-t sense-divider bg-glass-weak">
+          <div className="shrink-0 px-5 sm:px-6 py-4 border-t sense-divider bg-[var(--glass-popup-inner)]">
             {footer}
           </div>
         )}
       </GlassCard>
     </div>
   );
+
+  if (typeof document !== "undefined") {
+    return createPortal(modalContent, document.body);
+  }
+
+  return modalContent;
 }
 
 /**
- * PopoverSurface — Strong glass surface for dropdowns, menus, and tooltips.
+ * PopoverSurface — High-legibility frosted glass surface for dropdowns, menus, and tooltips.
  */
 export function PopoverSurface({ className = "", children, ...props }) {
   return (
     <GlassCard
-      variant="strong"
+      variant="popup"
       padding="none"
       className={`overflow-hidden ${className}`.trim()}
       {...props}

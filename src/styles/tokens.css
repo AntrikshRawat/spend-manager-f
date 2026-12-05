@@ -40,12 +40,18 @@
   --gap: 18px;
 
   /* Semantic Sense Helpers */
-  --glass-fallback: rgba(255, 255, 255, 0.85);
+  --glass-fallback: rgba(255, 255, 255, 0.94);
+  --glass-popup: rgba(255, 255, 255, 0.92);
+  --glass-popup-inner: rgba(242, 242, 245, 0.85);
+  --glass-popup-blur: 28px;
+  --popup-border: rgba(255, 255, 255, 0.95);
+  --shadow-popup: 0 20px 50px rgba(0, 0, 0, 0.14), 0 4px 16px rgba(0, 0, 0, 0.06);
   --glass-hover: rgba(255, 255, 255, 0.56);
   --surface-white: rgba(255, 255, 255, 0.96);
   --text-on-accent: #ffffff;
   --text-secondary: rgba(43, 43, 43, 0.76);
-  --backdrop-overlay: rgba(255, 255, 255, 0.25);
+  --backdrop-overlay: rgba(229, 229, 230, 0.68);
+  --backdrop-overlay-soft: rgba(229, 229, 230, 0.45);
   --divider-color: rgba(255, 255, 255, 0.7);
   --image-border: rgba(255, 255, 255, 0.95);
   --image-fade: linear-gradient(
@@ -85,6 +91,9 @@
 @media (max-width: 900px) {
   :root {
     --glass-blur: 16px;
+    --glass-popup: rgba(255, 255, 255, 0.95);
+    --backdrop-overlay: rgba(229, 229, 230, 0.76);
+    --backdrop-overlay-soft: rgba(229, 229, 230, 0.55);
   }
 }
 
@@ -156,9 +165,20 @@ body {
   box-shadow: var(--inset-highlight);
 }
 
+/* High-legibility frosted surface for popups, modals, dropdowns, and mobile overlays */
+.sense-glass-popup {
+  background: var(--glass-popup);
+  backdrop-filter: blur(var(--glass-popup-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-popup-blur)) saturate(160%);
+  border: 1px solid var(--popup-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popup), var(--inset-highlight);
+}
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .sense-glass,
   .sense-glass-strong,
+  .sense-glass-popup,
   .sense-pill-glass {
     background: var(--glass-fallback);
   }
@@ -255,8 +275,14 @@ body {
 /* Backdrop Overlay */
 .sense-backdrop {
   background: var(--backdrop-overlay);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.sense-backdrop-soft {
+  background: var(--backdrop-overlay-soft);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 /* Focus State */
@@ -388,12 +414,12 @@ body {
 .Toastify__toast {
   font-family: var(--font) !important;
   color: var(--text) !important;
-  background: var(--glass-strong) !important;
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%) !important;
-  border: 1px solid var(--glass-border) !important;
+  background: var(--glass-popup) !important;
+  backdrop-filter: blur(var(--glass-popup-blur)) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(var(--glass-popup-blur)) saturate(160%) !important;
+  border: 1px solid var(--popup-border) !important;
   border-radius: var(--radius-pill) !important;
-  box-shadow: var(--shadow-soft), var(--inset-highlight) !important;
+  box-shadow: var(--shadow-popup), var(--inset-highlight) !important;
   padding: 12px 18px !important;
   min-height: 48px !important;
   font-size: 13px !important;

@@ -2,6 +2,7 @@ const VARIANT_CLASSES = {
   default: "sense-glass",
   strong: "sense-glass-strong",
   weak: "sense-glass-weak",
+  popup: "sense-glass-popup",
 };
 
 const PADDING_CLASSES = {
@@ -13,7 +14,7 @@ const PADDING_CLASSES = {
 
 /**
  * GlassCard — Primary glassmorphic bento surface.
- * Variants: default (main panels), strong (modals/popovers/high-contrast), weak (nested inside glass, no extra blur).
+ * Variants: default (main panels), strong (elevated cards), weak (nested inside glass, no extra blur), popup (high-legibility overlays/menus/modals).
  */
 export default function GlassCard({
   variant = "default",

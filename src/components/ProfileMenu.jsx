@@ -2,13 +2,17 @@ import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { LuLock, LuLogOut, LuUser } from "react-icons/lu";
 import useUserStore from "../store/useUserStore";
-import { Avatar, Button, Divider, GlassCard, PopoverSurface } from "./ui";
+import { Avatar, Button, Divider, PopoverSurface } from "./ui";
 
-export default function ProfileMenu({ onLogout }) {
+export default function ProfileMenu({ onLogout, onOpenChange }) {
   const user = useUserStore((u) => u.user);
   const [isOpen, setIsOpen] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const menuRef = useRef(null);
+
+  useEffect(() => {
+    onOpenChange?.(isOpen);
+  }, [isOpen, onOpenChange]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -17,8 +21,8 @@ export default function ProfileMenu({ onLogout }) {
         setShowProfile(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
+    return () => document.removeEventListener("pointerdown", handleClickOutside);
   }, []);
 
   if (!user) return null;
@@ -54,7 +58,7 @@ export default function ProfileMenu({ onLogout }) {
               <p className="text-[14px] font-semibold text-ink break-words leading-tight">
                 {user.firstName || ""} {user.lastName || ""}
               </p>
-              <p className="text-[12px] text-muted break-words leading-tight mt-0.5">
+              <p className="text-[12px] text-secondary break-words leading-tight mt-0.5">
                 @{user.userName || "user"}
               </p>
             </div>
@@ -67,18 +71,14 @@ export default function ProfileMenu({ onLogout }) {
             <button
               type="button"
               onClick={() => setShowProfile((prev) => !prev)}
-              className="w-full flex items-center gap-3 min-h-10 px-4 py-2 rounded-pill text-[13px] font-medium text-ink hover:bg-glass-weak transition-colors duration-200 cursor-pointer sense-focus-ring"
+              className="w-full flex items-center gap-3 min-h-10 px-4 py-2 rounded-pill text-[13px] font-medium text-ink hover:bg-[var(--glass-popup-inner)] transition-colors duration-200 cursor-pointer sense-focus-ring"
             >
               <LuUser className="w-4 h-4 text-accent" strokeWidth={1.65} />
               <span>Profile</span>
             </button>
 
             {showProfile && (
-              <GlassCard
-                variant="weak"
-                padding="sm"
-                className="mx-1.5 my-1.5 space-y-2"
-              >
+              <div className="mx-1.5 my-1.5 p-3 rounded-tile bg-[var(--glass-popup-inner)] border border-glass-border space-y-2">
                 <div className="flex items-start gap-2 text-[12px]">
                   <span className="font-medium text-muted w-14 shrink-0">
                     User
@@ -104,7 +104,7 @@ export default function ProfileMenu({ onLogout }) {
                     {user.email || "N/A"}
                   </span>
                 </div>
-              </GlassCard>
+              </div>
             )}
 
             <Link
@@ -113,9 +113,9 @@ export default function ProfileMenu({ onLogout }) {
                 setIsOpen(false);
                 setShowProfile(false);
               }}
-              className="w-full flex items-center gap-3 min-h-10 px-4 py-2 rounded-pill text-[13px] font-medium text-ink hover:bg-glass-weak transition-colors duration-200 sense-focus-ring"
+              className="w-full flex items-center gap-3 min-h-10 px-4 py-2 rounded-pill text-[13px] font-medium text-ink hover:bg-[var(--glass-popup-inner)] transition-colors duration-200 sense-focus-ring"
             >
-              <LuLock className="w-4 h-4 text-muted" strokeWidth={1.65} />
+              <LuLock className="w-4 h-4 text-secondary" strokeWidth={1.65} />
               <span>Password</span>
             </Link>
           </div>
