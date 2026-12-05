@@ -1,11 +1,9 @@
 import {
   LuArrowUpRight,
   LuBell,
-  LuFileText,
   LuIndianRupee,
   LuPlus,
   LuSparkles,
-  LuStar,
   LuUsers,
 } from "react-icons/lu";
 import Footer from "../components/Footer";
@@ -19,13 +17,6 @@ import {
   ImageCard,
   Orb,
 } from "../components/ui";
-
-const STATS = [
-  { label: "Active Users", value: "10K+", icon: LuUsers, tone: "peach" },
-  { label: "Transactions", value: "50K+", icon: LuFileText, tone: "lavender" },
-  { label: "Total Expenses", value: "₹1M+", icon: LuIndianRupee, tone: "mint" },
-  { label: "User Rating", value: "4.9/5", icon: LuStar, tone: "pink" },
-];
 
 const FEATURES = [
   {
@@ -170,34 +161,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Quick Shortcut Feature Tiles + Stats */}
-      <div className="sense-bento-grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        {STATS.map((stat, idx) => {
-          const Icon = stat.icon;
-          return (
-            <GlassCard
-              key={stat.label}
-              hover
-              padding="md"
-              className="flex items-center justify-between gap-4 sense-stagger"
-              style={{ "--stagger-index": idx + 2 }}
-            >
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-                  {stat.label}
-                </p>
-                <p className="text-[24px] font-semibold text-ink mt-1">
-                  {stat.value}
-                </p>
-              </div>
-              <Avatar size="md" tone={stat.tone}>
-                <Icon className="w-4 h-4 text-ink" strokeWidth={1.65} />
-              </Avatar>
-            </GlassCard>
-          );
-        })}
-      </div>
-
       {/* Features Bento Grid */}
       <section className="space-y-[var(--gap)]">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
@@ -221,7 +184,7 @@ export default function HomePage() {
             to={!user ? "/signup" : "/create-account"}
             showAction
             className="md:col-span-5 min-h-[200px] sense-stagger"
-            style={{ "--stagger-index": 6 }}
+            style={{ "--stagger-index": 2 }}
           />
           <ImageCard
             artwork="mint"
@@ -230,7 +193,7 @@ export default function HomePage() {
             to={!user ? "/login" : "/my-accounts"}
             showAction
             className="md:col-span-7 min-h-[200px] sense-stagger"
-            style={{ "--stagger-index": 7 }}
+            style={{ "--stagger-index": 3 }}
           />
 
           {/* Four detailed feature GlassCards */}
@@ -243,7 +206,7 @@ export default function HomePage() {
                 dotTexture={idx === 0 || idx === 3}
                 padding="md"
                 className="md:col-span-6 flex flex-col justify-between gap-4 sense-stagger"
-                style={{ "--stagger-index": idx + 8 }}
+                style={{ "--stagger-index": idx + 4 }}
               >
                 <div className="flex items-start justify-between gap-3">
                   <Avatar size="md" tone={feature.tone}>
@@ -283,7 +246,7 @@ export default function HomePage() {
               hover
               padding="md"
               className="flex flex-col gap-4 sense-stagger"
-              style={{ "--stagger-index": idx + 12 }}
+              style={{ "--stagger-index": idx + 8 }}
             >
               <Orb size="md" className="text-[14px]">
                 {item.step}

@@ -436,7 +436,13 @@ export default function Header({ children }) {
                 to="/"
                 className="flex items-center gap-3 px-1.5 py-1 rounded-pill sense-focus-ring"
               >
-                <Orb size="md" />
+                <span className="w-10 h-10 rounded-pill border-2 border-[var(--image-border)] bg-[var(--surface-white)] shadow-chip overflow-hidden flex items-center justify-center p-1 shrink-0">
+                  <img
+                    src="/logo-192x192.png"
+                    alt="SpendMNR logo"
+                    className="w-full h-full object-contain"
+                  />
+                </span>
                 <span className="text-[20px] font-semibold tracking-tight text-ink">
                   Spend<span className="text-accent">MNR</span>
                 </span>
@@ -514,7 +520,13 @@ export default function Header({ children }) {
               to="/"
               className="flex min-[900px]:hidden items-center gap-2.5 shrink-0 sense-focus-ring rounded-pill"
             >
-              <Orb size="md" />
+              <span className="w-10 h-10 rounded-pill border-2 border-[var(--image-border)] bg-[var(--surface-white)] shadow-chip overflow-hidden flex items-center justify-center p-1 shrink-0">
+                <img
+                  src="/logo-192x192.png"
+                  alt="SpendMNR logo"
+                  className="w-full h-full object-contain"
+                />
+              </span>
               <span className="text-[17px] font-semibold tracking-tight text-ink hidden sm:inline">
                 Spend<span className="text-accent">MNR</span>
               </span>
