@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { HiOutlineUser, HiOutlineLockClosed, HiOutlineLogout } from "react-icons/hi";
+import { LuLock, LuLogOut, LuUser } from "react-icons/lu";
 import useUserStore from "../store/useUserStore";
+import { Avatar, Button, Divider, GlassCard, PopoverSurface } from "./ui";
 
 export default function ProfileMenu({ onLogout }) {
   const user = useUserStore((u) => u.user);
@@ -9,7 +10,6 @@ export default function ProfileMenu({ onLogout }) {
   const [showProfile, setShowProfile] = useState(false);
   const menuRef = useRef(null);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) {
@@ -23,94 +23,122 @@ export default function ProfileMenu({ onLogout }) {
 
   if (!user) return null;
 
+  const displayName = user.firstName || user.userName || "User";
+
   return (
     <div className="relative inline-block" ref={menuRef}>
-      <button
-        onClick={() => { setIsOpen(!isOpen); setShowProfile(false); }}
-        className="group"
+      <Button
+        variant="icon"
+        onClick={() => {
+          setIsOpen((prev) => !prev);
+          setShowProfile(false);
+        }}
+        aria-label="Open profile menu"
+        aria-expanded={isOpen}
+        className={
+          isOpen ? "!bg-[var(--surface-white)] !shadow-chip" : ""
+        }
       >
-        <div className="w-9 h-9 flex items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-purple-600 text-white font-bold text-base ring-2 ring-white/30 group-hover:ring-purple-300 transition-all duration-200 shadow-md">
-          <HiOutlineUser className="w-5 h-5" />
-        </div>
-      </button>
+        <LuUser
+          className={`w-4 h-4 ${isOpen ? "text-accent" : "text-ink"}`}
+          strokeWidth={1.65}
+        />
+      </Button>
 
-      {/* Dropdown */}
       {isOpen && (
-        <div className="absolute left-0 mt-3 w-64 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2">
-          
+        <PopoverSurface className="max-sm:fixed max-sm:inset-x-3 max-sm:top-18 max-sm:w-auto sm:absolute sm:right-0 sm:mt-3 sm:w-72 z-50 sense-enter">
           {/* User Header */}
-          <div className="bg-gradient-to-r from-blue-600 to-purple-600 px-5 py-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
-                {user.userName ? user.userName.charAt(0).toUpperCase() : "U"}
-              </div>
-              <div className="min-w-0">
-                <p className="text-white font-semibold text-sm whitespace-normal break-words leading-tight">
-                  {user.firstName || ""} {user.lastName || ""}
-                </p>
-                <p className="text-white/60 text-xs whitespace-normal break-words leading-tight mt-0.5">
-                  @{user.userName || "user"}
-                </p>
-              </div>
+          <div className="px-5 py-4 flex items-center gap-3">
+            <Avatar name={displayName} size="md" tone="orb" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[14px] font-semibold text-ink break-words leading-tight">
+                {user.firstName || ""} {user.lastName || ""}
+              </p>
+              <p className="text-[12px] text-muted break-words leading-tight mt-0.5">
+                @{user.userName || "user"}
+              </p>
             </div>
           </div>
 
+          <Divider />
+
           {/* Menu Items */}
-          <div className="py-2">
+          <div className="p-2.5 space-y-1">
             <button
-              onClick={() => setShowProfile(!showProfile)}
-              className="w-full flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors duration-150"
+              type="button"
+              onClick={() => setShowProfile((prev) => !prev)}
+              className="w-full flex items-center gap-3 min-h-10 px-4 py-2 rounded-pill text-[13px] font-medium text-ink hover:bg-glass-weak transition-colors duration-200 cursor-pointer sense-focus-ring"
             >
-              <HiOutlineUser className="w-4.5 h-4.5 text-gray-400" />
-              <span className="font-medium">Profile</span>
+              <LuUser className="w-4 h-4 text-accent" strokeWidth={1.65} />
+              <span>Profile</span>
             </button>
 
-            {/* Profile Details (expandable) */}
             {showProfile && (
-              <div className="px-5 py-3 bg-gray-50 border-y border-gray-100 space-y-1.5">
-                <div className="flex items-start gap-2 text-sm text-gray-600">
-                  <span className="font-medium text-gray-500 w-16 shrink-0">User</span>
-                  <span className="text-gray-800 flex-1 whitespace-normal break-words">{user.userName || "N/A"}</span>
+              <GlassCard
+                variant="weak"
+                padding="sm"
+                className="mx-1.5 my-1.5 space-y-2"
+              >
+                <div className="flex items-start gap-2 text-[12px]">
+                  <span className="font-medium text-muted w-14 shrink-0">
+                    User
+                  </span>
+                  <span className="text-ink flex-1 break-words">
+                    {user.userName || "N/A"}
+                  </span>
                 </div>
-                <div className="flex items-start gap-2 text-sm text-gray-600">
-                  <span className="font-medium text-gray-500 w-16 shrink-0">Name</span>
-                  <span className="text-gray-800 flex-1 whitespace-normal break-words">
+                <div className="flex items-start gap-2 text-[12px]">
+                  <span className="font-medium text-muted w-14 shrink-0">
+                    Name
+                  </span>
+                  <span className="text-ink flex-1 break-words">
                     {user.firstName ? user.firstName : "N/A"}{" "}
                     {user.lastName || ""}
                   </span>
                 </div>
-                <div className="flex items-start gap-2 text-sm text-gray-600">
-                  <span className="font-medium text-gray-500 w-16 shrink-0">Email</span>
-                  <span className="text-gray-800 flex-1 whitespace-normal break-all">{user.email || "N/A"}</span>
+                <div className="flex items-start gap-2 text-[12px]">
+                  <span className="font-medium text-muted w-14 shrink-0">
+                    Email
+                  </span>
+                  <span className="text-ink flex-1 break-all">
+                    {user.email || "N/A"}
+                  </span>
                 </div>
-              </div>
+              </GlassCard>
             )}
 
             <Link
               to="/change-password"
-              onClick={() => { setIsOpen(false); setShowProfile(false); }}
-              className="w-full flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors duration-150"
+              onClick={() => {
+                setIsOpen(false);
+                setShowProfile(false);
+              }}
+              className="w-full flex items-center gap-3 min-h-10 px-4 py-2 rounded-pill text-[13px] font-medium text-ink hover:bg-glass-weak transition-colors duration-200 sense-focus-ring"
             >
-              <HiOutlineLockClosed className="w-4.5 h-4.5 text-gray-400" />
-              <span className="font-medium">Password</span>
+              <LuLock className="w-4 h-4 text-muted" strokeWidth={1.65} />
+              <span>Password</span>
             </Link>
           </div>
 
+          <Divider />
+
           {/* Logout */}
-          <div className="px-3 pb-3 pt-1">
-            <button
+          <div className="p-3">
+            <Button
+              variant="danger"
+              size="sm"
+              leadingIcon={LuLogOut}
               onClick={() => {
                 setIsOpen(false);
                 setShowProfile(false);
                 onLogout?.();
               }}
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-red-500 to-red-600 text-white text-sm font-semibold shadow-sm hover:from-red-600 hover:to-red-700 transition-all duration-200"
+              className="w-full"
             >
-              <HiOutlineLogout className="w-4.5 h-4.5" />
               Log out
-            </button>
+            </Button>
           </div>
-        </div>
+        </PopoverSurface>
       )}
     </div>
   );

@@ -1,14 +1,14 @@
 import { Link, useNavigate } from "react-router-dom";
 import {
-  HiOutlineTrash,
-  HiOutlineEye,
-  HiPlus,
-  HiUserGroup,
-  HiOutlineCurrencyRupee,
-  HiOutlineUsers,
-  HiOutlineDocumentText,
-  HiOutlineSparkles,
-} from "react-icons/hi";
+  LuCheck,
+  LuEye,
+  LuFileText,
+  LuIndianRupee,
+  LuPlus,
+  LuSparkles,
+  LuTrash2,
+  LuUsers,
+} from "react-icons/lu";
 import { useEffect, useState } from "react";
 import useUserStore from "../store/useUserStore";
 import axiosInstance from "../functions/axiosInstance";
@@ -16,6 +16,23 @@ import { toast } from "react-toastify";
 import useAccountStore from "../store/useAccountStore";
 import { AccountSkeleton } from "../Skeletons/AccountSkeleton";
 import AccountPreview from "../components/AccountPreview";
+import {
+  Avatar,
+  Badge,
+  Button,
+  EmptyState,
+  GlassCard,
+  ImageCard,
+  Modal,
+  Orb,
+  TabGroup,
+} from "../components/ui";
+
+const TAB_ITEMS = [
+  { value: "all", label: "All Accounts" },
+  { value: "created", label: "Created by Me" },
+  { value: "joined", label: "Joined" },
+];
 
 export default function MyAccounts() {
   const navigate = useNavigate();
@@ -43,7 +60,7 @@ export default function MyAccounts() {
 
   useEffect(() => {
     fetchAndUpdateAccounts();
-  }, []);
+  }, [fetchAndUpdateAccounts]);
 
   useEffect(() => {
     const loadAccounts = async () => {
@@ -96,7 +113,6 @@ export default function MyAccounts() {
         },
       );
       setDeleteMessage("Account deleted successfully!");
-      // Animation: wait, then hide overlay and refresh
       fetchAndUpdateAccounts();
       setTimeout(() => {
         setIsDeleting(false);
@@ -115,338 +131,233 @@ export default function MyAccounts() {
 
   if (isLoading && (createdAccounts === null || joinedAccounts === null)) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 py-10 px-2 sm:px-4 relative overflow-hidden">
-        {/* Animated background elements */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute -top-40 -right-40 w-96 h-96 bg-purple-300/40 rounded-full blur-3xl animate-pulse"></div>
-          <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-blue-300/40 rounded-full blur-3xl animate-pulse delay-1000"></div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-blue-200/20 to-purple-200/20 rounded-full blur-3xl"></div>
-        </div>
-
-        <div className="max-w-5xl mx-auto relative z-10">
-          {/* Header */}
-          <div className="flex flex-col items-center mb-12">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl blur-lg opacity-40"></div>
-                <div className="relative bg-gradient-to-r from-blue-500 to-purple-500 p-3 rounded-2xl">
-                  <HiUserGroup className="text-3xl text-white" />
-                </div>
-              </div>
-              <h1 className="text-4xl sm:text-5xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent tracking-tight">
+      <div className="space-y-[var(--gap)]">
+        <GlassCard dotTexture className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <Orb size="md" />
+            <div>
+              <h1 className="text-[24px] sm:text-[28px] font-semibold text-ink tracking-tight">
                 My Accounts
               </h1>
-            </div>
-            <p className="text-gray-600 text-center max-w-lg text-lg">
-              Manage all your shared spending accounts in one place
-            </p>
-          </div>
-
-          {/* Tab Navigation */}
-          <div className="flex justify-center mb-10">
-            <div className="inline-flex rounded-2xl bg-white/80 backdrop-blur-xl p-1.5 shadow-lg border border-gray-200">
-              {["all", "created", "joined"].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`px-6 py-3 text-sm font-semibold rounded-xl transition-all duration-300 ${
-                    activeTab === tab
-                      ? "bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-lg shadow-purple-500/25"
-                      : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"
-                  }`}
-                >
-                  {tab === "all"
-                    ? "All Accounts"
-                    : tab === "created"
-                    ? "Created by Me"
-                    : "Joined"}
-                </button>
-              ))}
+              <p className="text-[13px] text-secondary">
+                Manage all your shared spending accounts in one place
+              </p>
             </div>
           </div>
+          <TabGroup
+            variant="track"
+            items={TAB_ITEMS}
+            value={activeTab}
+            onChange={setActiveTab}
+          />
+        </GlassCard>
 
-          {/* Skeleton Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <AccountSkeleton />
-            <AccountSkeleton />
-          </div>
+        <div className="sense-bento-grid grid-cols-1 md:grid-cols-2">
+          <AccountSkeleton />
+          <AccountSkeleton />
         </div>
       </div>
     );
   }
+
   return (
     <>
-      {/* Blur Loading Overlay for Deleting */}
-      {isDeleting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md">
-          <div className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-2xl px-10 py-8 flex flex-col items-center gap-5 animate-fade-in border border-white/20">
-            {deleteMessage === "Deleting your account..." ? (
-              <>
-                <div className="relative">
-                  <div className="w-16 h-16 rounded-full bg-gradient-to-r from-red-500 to-orange-500 animate-pulse"></div>
-                  <svg
-                    className="absolute inset-0 animate-spin h-16 w-16 text-white"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8v8z"
-                    ></path>
-                  </svg>
-                </div>
-                <span className="text-lg font-semibold text-gray-700">
-                  {deleteMessage}
-                </span>
-              </>
-            ) : (
-              <>
-                <div className="w-16 h-16 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 flex items-center justify-center">
-                  <svg
-                    className="h-8 w-8 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                </div>
-                <span className="text-lg font-semibold text-green-600">
-                  {deleteMessage}
-                </span>
-              </>
-            )}
-          </div>
+      {/* Deleting Status Modal */}
+      <Modal
+        isOpen={isDeleting}
+        showCloseButton={false}
+        closeOnBackdrop={false}
+        maxWidth="xs"
+      >
+        <div className="flex flex-col items-center gap-4 text-center py-4">
+          {deleteMessage === "Deleting your account..." ? (
+            <Orb size="lg" pulse />
+          ) : (
+            <Avatar size="lg" tone="mint">
+              <LuCheck className="w-7 h-7 text-ink" strokeWidth={2} />
+            </Avatar>
+          )}
+          <span className="text-[16px] font-semibold text-ink">
+            {deleteMessage}
+          </span>
         </div>
-      )}
+      </Modal>
 
       <div
-        className={`relative min-h-screen bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 py-10 px-2 sm:px-4 overflow-hidden transition-all duration-300 ${
-          isDeleting ? "filter blur-sm pointer-events-none select-none" : ""
+        className={`space-y-[var(--gap)] transition-all duration-300 ${
+          isDeleting ? "blur-sm pointer-events-none select-none" : ""
         }`}
       >
-        {/* Animated background elements */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute -top-40 -right-40 w-96 h-96 bg-purple-300/40 rounded-full blur-3xl animate-pulse"></div>
-          <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-blue-300/40 rounded-full blur-3xl animate-pulse delay-1000"></div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-blue-200/20 to-purple-200/20 rounded-full blur-3xl"></div>
-          {/* Floating particles */}
-          <div className="absolute top-20 left-1/4 w-2 h-2 bg-blue-400/60 rounded-full animate-bounce delay-100"></div>
-          <div className="absolute top-40 right-1/3 w-3 h-3 bg-purple-400/60 rounded-full animate-bounce delay-300"></div>
-          <div className="absolute bottom-40 left-1/3 w-2 h-2 bg-pink-400/60 rounded-full animate-bounce delay-500"></div>
-        </div>
-
-        <div className="max-w-5xl mx-auto relative z-10">
-          {/* Header */}
-          <div className="flex flex-col items-center mb-12">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl blur-lg opacity-40 animate-pulse"></div>
-                <div className="relative bg-gradient-to-r from-blue-500 to-purple-500 p-3 rounded-2xl shadow-lg">
-                  <HiUserGroup className="text-3xl text-white" />
-                </div>
-              </div>
-              <h1 className="text-4xl sm:text-5xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent tracking-tight">
+        {/* Header Bento Bar */}
+        <GlassCard
+          dotTexture
+          className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sense-stagger"
+          style={{ "--stagger-index": 0 }}
+        >
+          <div className="flex items-center gap-3.5">
+            <Orb size="md" />
+            <div>
+              <h1 className="text-[24px] sm:text-[28px] font-semibold text-ink tracking-tight">
                 My Accounts
               </h1>
-            </div>
-            <p className="text-gray-600 text-center max-w-lg text-lg">
-              Manage all your shared spending accounts in one place
-            </p>
-          </div>
-
-          {/* Tab Navigation */}
-          <div className="flex justify-center mb-10">
-            <div className="inline-flex rounded-2xl bg-white/80 backdrop-blur-xl p-1.5 shadow-lg border border-gray-200">
-              {["all", "created", "joined"].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`px-6 py-3 text-sm font-semibold rounded-xl transition-all duration-300 ${
-                    activeTab === tab
-                      ? "bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-lg shadow-purple-500/25 scale-105"
-                      : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"
-                  }`}
-                >
-                  {tab === "all"
-                    ? "All Accounts"
-                    : tab === "created"
-                    ? "Created by Me"
-                    : "Joined"}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Empty State for Joined Accounts */}
-          {activeTab === "joined" && filteredAccounts?.length === 0 && (
-            <div className="text-center py-16">
-              <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-purple-200 to-pink-200 mb-6">
-                <HiOutlineUsers className="w-10 h-10 text-purple-600" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-800 mb-3">
-                No Joined Accounts
-              </h2>
-              <p className="text-gray-500 max-w-md mx-auto">
-                You haven&apos;t joined any shared accounts yet. Ask a friend to
-                invite you to their account!
+              <p className="text-[13px] text-secondary">
+                Manage all your shared spending accounts in one place
               </p>
             </div>
-          )}
+          </div>
 
-          {/* Accounts Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {filteredAccounts.map((account, index) => (
+          <TabGroup
+            variant="track"
+            items={TAB_ITEMS}
+            value={activeTab}
+            onChange={setActiveTab}
+          />
+        </GlassCard>
+
+        {/* Empty State for Joined Accounts */}
+        {activeTab === "joined" && filteredAccounts?.length === 0 && (
+          <GlassCard>
+            <EmptyState
+              icon={LuUsers}
+              title="No Joined Accounts"
+              description="You haven't joined any shared accounts yet. Ask a friend to invite you to their account!"
+            />
+          </GlassCard>
+        )}
+
+        {/* Accounts Bento Grid */}
+        <div className="sense-bento-grid grid-cols-1 md:grid-cols-2">
+          {filteredAccounts.map((account, index) => {
+            const isPersonal = account.accountType === "personal";
+            const isCreator = createdAccounts?.some(
+              (acc) => acc._id === account?._id,
+            );
+
+            return (
               <Link
                 key={account._id}
                 to={`/my-accounts/${account._id}`}
-                className="group relative rounded-2xl transition-all duration-500 hover:-translate-y-2"
-                style={{ animationDelay: `${index * 100}ms` }}
+                className="block group sense-focus-ring rounded-card sense-stagger"
+                style={{ "--stagger-index": index + 1 }}
               >
-                {/* Card glow effect */}
-                <div
-                  className={`absolute -inset-0.5 bg-gradient-to-r ${
-                    account.accountType === "personal"
-                      ? "from-emerald-500 to-teal-500"
-                      : "from-blue-500 to-purple-500"
-                  } rounded-2xl blur opacity-0 group-hover:opacity-50 transition-all duration-500`}
-                ></div>
-
-                <div className="relative bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden">
-                  <div className="p-6">
-                    {/* Header with Account Name, Badge, and Actions */}
-                    <div className="flex justify-between items-center mb-6 gap-4">
-                      <div className="flex-shrink-0">
-                        <h3 className="text-xl font-bold text-gray-800 mb-1 group-hover:text-blue-600 transition-colors">
-                          {account.accountName}
-                        </h3>
-                      </div>
-
-                      {/* Centered Badge */}
-                      <div
-                        className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-bold shadow-lg flex items-center gap-1.5 ${
-                          account.accountType === "personal"
-                            ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white"
-                            : "bg-gradient-to-r from-amber-500 to-orange-500 text-white"
-                        }`}
+                <GlassCard
+                  hover
+                  padding="md"
+                  className="h-full flex flex-col justify-between gap-5"
+                >
+                  {/* Top Row: Name, Badge, Actions */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <h2 className="text-[17px] sm:text-[18px] font-semibold text-ink truncate group-hover:text-accent transition-colors duration-200">
+                        {account.accountName}
+                      </h2>
+                      <Badge
+                        variant={isPersonal ? "mint" : "peach"}
+                        icon={LuSparkles}
                       >
-                        <HiOutlineSparkles className="w-3 h-3" />
-                        {account.accountType === "personal"
-                          ? "Personal"
-                          : "Shared"}
-                      </div>
+                        {isPersonal ? "Personal" : "Shared"}
+                      </Badge>
+                    </div>
 
-                      {/* Action Buttons */}
-                      <div className="flex gap-2 flex-shrink-0">
-                        <button
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        variant="icon"
+                        size="sm"
+                        aria-label={`Preview ${account.accountName}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setPreviewAccount(account);
+                          setIsPreview(true);
+                        }}
+                      >
+                        <LuEye className="w-4 h-4" strokeWidth={1.65} />
+                      </Button>
+
+                      {isCreator && (
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          aria-label={`Delete ${account.accountName}`}
+                          className="!px-2.5 !min-w-9"
                           onClick={(e) => {
                             e.preventDefault();
-                            setPreviewAccount(account);
-                            setIsPreview(true);
+                            handleDeleteAccount(account._id);
                           }}
-                          className="p-2.5 rounded-xl bg-gray-100 text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-all duration-200"
                         >
-                          <HiOutlineEye className="w-5 h-5" />
-                        </button>
-                        {createdAccounts.some(acc => acc._id === account?._id) && (
-                          <button
-                            onClick={(e) => {
-                              e.preventDefault();
-                              handleDeleteAccount(account._id);
-                            }}
-                            className="p-2.5 rounded-xl bg-gray-100 text-gray-500 hover:text-red-600 hover:bg-red-50 transition-all duration-200"
-                          >
-                            <HiOutlineTrash className="w-5 h-5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Stats Grid */}
-                    <div className="grid grid-cols-3 gap-3">
-                      <div className="bg-gray-50 rounded-xl p-3 text-center group-hover:bg-green-50 transition-colors">
-                        <div className="flex justify-center mb-2">
-                          <HiOutlineCurrencyRupee className="w-5 h-5 text-green-500" />
-                        </div>
-                        <p className="text-xs text-gray-500 mb-1">
-                          Total Spent
-                        </p>
-                        <p className="text-lg font-bold text-gray-800">
-                          ₹{account.totalSpend}
-                        </p>
-                      </div>
-                      <div className="bg-gray-50 rounded-xl p-3 text-center group-hover:bg-blue-50 transition-colors">
-                        <div className="flex justify-center mb-2">
-                          <HiOutlineUsers className="w-5 h-5 text-blue-500" />
-                        </div>
-                        <p className="text-xs text-gray-500 mb-1">Members</p>
-                        <p className="text-lg font-bold text-gray-800">
-                          {account.accountMembers.length}
-                        </p>
-                      </div>
-                      <div className="bg-gray-50 rounded-xl p-3 text-center group-hover:bg-purple-50 transition-colors">
-                        <div className="flex justify-center mb-2">
-                          <HiOutlineDocumentText className="w-5 h-5 text-purple-500" />
-                        </div>
-                        <p className="text-xs text-gray-500 mb-1">
-                          Transactions
-                        </p>
-                        <p className="text-lg font-bold text-gray-800">
-                          {account.totalTransaction ?? 0}
-                        </p>
-                      </div>
+                          <LuTrash2 className="w-4 h-4" strokeWidth={1.65} />
+                        </Button>
+                      )}
                     </div>
                   </div>
 
-                  {/* Hover indicator */}
-                  <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-purple-500 transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500"></div>
-                </div>
-              </Link>
-            ))}
+                  {/* Nested Weak Glass Stats Row */}
+                  <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                    <GlassCard variant="weak" padding="none" className="px-2 py-3 sm:p-4 text-center min-w-0">
+                      <LuIndianRupee
+                        className="w-4 h-4 text-accent mx-auto mb-1.5"
+                        strokeWidth={1.65}
+                      />
+                      <p className="text-[10px] sm:text-[11px] text-muted truncate">
+                        Total Spent
+                      </p>
+                      <p className="text-[14px] sm:text-[16px] font-semibold text-ink mt-0.5 truncate">
+                        ₹{account.totalSpend}
+                      </p>
+                    </GlassCard>
 
-            {/* Add New Account Card */}
-            {activeTab !== "joined" && (
-              <Link
+                    <GlassCard variant="weak" padding="none" className="px-2 py-3 sm:p-4 text-center min-w-0">
+                      <LuUsers
+                        className="w-4 h-4 text-ink mx-auto mb-1.5"
+                        strokeWidth={1.65}
+                      />
+                      <p className="text-[10px] sm:text-[11px] text-muted truncate">
+                        Members
+                      </p>
+                      <p className="text-[14px] sm:text-[16px] font-semibold text-ink mt-0.5">
+                        {account.accountMembers.length}
+                      </p>
+                    </GlassCard>
+
+                    <GlassCard variant="weak" padding="none" className="px-2 py-3 sm:p-4 text-center min-w-0">
+                      <LuFileText
+                        className="w-4 h-4 text-ink mx-auto mb-1.5"
+                        strokeWidth={1.65}
+                      />
+                      <p className="text-[10px] sm:text-[11px] text-muted truncate">
+                        Transactions
+                      </p>
+                      <p className="text-[14px] sm:text-[16px] font-semibold text-ink mt-0.5">
+                        {account.totalTransaction ?? 0}
+                      </p>
+                    </GlassCard>
+                  </div>
+                </GlassCard>
+              </Link>
+            );
+          })}
+
+          {/* Create New Account Feature Tile */}
+          {activeTab !== "joined" && (
+            <div
+              className="sense-stagger"
+              style={{ "--stagger-index": filteredAccounts.length + 1 }}
+            >
+              <ImageCard
                 to="/create-account"
-                className="group relative rounded-2xl transition-all duration-500 hover:-translate-y-2"
+                artwork="peach"
+                title="Create New Account"
+                subtitle="Start a new personal or shared expense group"
+                showAction
+                className="h-full min-h-[210px]"
               >
-                {/* Card glow effect */}
-                <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl blur opacity-0 group-hover:opacity-40 transition-all duration-500"></div>
-
-                <div className="relative bg-white rounded-2xl border-2 border-dashed border-gray-300 hover:border-blue-400 overflow-hidden flex items-center justify-center transition-all duration-300 shadow-lg h-full">
-                  <div className="text-center p-6">
-                    <div className="relative inline-flex mb-4">
-                      <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl blur-lg opacity-0 group-hover:opacity-40 transition-opacity duration-300"></div>
-                      <div className="relative w-12 h-12 rounded-xl bg-gradient-to-r from-blue-100 to-purple-100 flex items-center justify-center group-hover:from-blue-500 group-hover:to-purple-500 transition-all duration-300">
-                        <HiPlus className="w-6 h-6 text-blue-500 group-hover:text-white transition-colors" />
-                      </div>
-                    </div>
-                    <h3 className="text-lg font-bold text-gray-800 mb-1 group-hover:text-blue-600 transition-colors">
-                      Create New Account
-                    </h3>
-                    <p className="text-sm text-gray-500">
-                      Start a new shared expense account
-                    </p>
-                  </div>
+                <div className="p-6 flex items-center justify-center h-full pb-16">
+                  <Orb size="lg">
+                    <LuPlus className="w-6 h-6 text-[var(--text-on-accent)]" strokeWidth={1.85} />
+                  </Orb>
                 </div>
-              </Link>
-            )}
-          </div>
+              </ImageCard>
+            </div>
+          )}
         </div>
       </div>
 

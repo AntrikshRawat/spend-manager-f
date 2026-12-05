@@ -2,14 +2,26 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import axiosInstance from "../functions/axiosInstance";
 import formatDate from "../functions/formatDate";
 import {
-  HiTrash,
-  HiOutlineClock,
-  HiOutlineCurrencyRupee,
-  HiOutlineCalendar,
-} from "react-icons/hi";
+  LuCalendar,
+  LuClock,
+  LuIndianRupee,
+  LuRefreshCw,
+  LuTrash2,
+} from "react-icons/lu";
 import useUserStore from "../store/useUserStore";
 import { toast } from "react-toastify";
 import { TransactionSkeleton } from "../Skeletons/TransactionSkeleton";
+import {
+  Avatar,
+  Badge,
+  Button,
+  EmptyState,
+  GlassCard,
+  Select,
+  TableContainer,
+  TableHeader,
+  TableRow,
+} from "./ui";
 
 const TransactionsHistory = ({
   accountId,
@@ -19,6 +31,7 @@ const TransactionsHistory = ({
   onMonthChange,
   selectedMonth: externalSelectedMonth,
   onSelectMonth: externalOnSelectMonth,
+  onRefresh,
 }) => {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -44,19 +57,17 @@ const TransactionsHistory = ({
 
   const user = useUserStore((u) => u.user);
 
-  // Derive available months from transactions and filter
   const { availableMonths, filteredTransactions } = useMemo(() => {
     const monthMap = new Map();
     const fullMonthNames = [
       "January", "February", "March", "April", "May", "June",
-      "July", "August", "September", "October", "November", "December"
+      "July", "August", "September", "October", "November", "December",
     ];
     const shortMonthNames = [
       "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
 
-    // Always ensure current month is present in the list
     const now = new Date();
     const currKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
     monthMap.set(currKey, {
@@ -83,7 +94,6 @@ const TransactionsHistory = ({
       }
     });
 
-    // Sort by most recent first
     const sorted = Array.from(monthMap.values()).sort((a, b) => {
       if (b.year !== a.year) return b.year - a.year;
       return b.month - a.month;
@@ -103,11 +113,10 @@ const TransactionsHistory = ({
   const monthSpend = useMemo(() => {
     return filteredTransactions.reduce(
       (sum, tx) => sum + (Number(tx.amount) || 0),
-      0
+      0,
     );
   }, [filteredTransactions]);
 
-  // Report month stats up to parent component
   useEffect(() => {
     if (onMonthChange && availableMonths.length > 0) {
       const active =
@@ -139,9 +148,7 @@ const TransactionsHistory = ({
       const { data } = await axiosInstance.get(
         `${import.meta.env.VITE_BACKEND_URL}/payment`,
         {
-          params: {
-            accountId,
-          },
+          params: { accountId },
           headers: { "Content-Type": "application/json" },
           withCredentials: true,
         },
@@ -157,17 +164,17 @@ const TransactionsHistory = ({
   useEffect(() => {
     if (accountId) fetchTransactions();
 
-    const handler = ()=>{
+    const handler = () => {
       fetchTransactions();
     };
-    window.addEventListener("paymentUpdate",handler);
+    window.addEventListener("paymentUpdate", handler);
 
-    return ()=>{
-      window.removeEventListener("paymentUpdate",handler);
-    }
+    return () => {
+      window.removeEventListener("paymentUpdate", handler);
+    };
   }, [accountId, fetchTransactions]);
 
-  const handleDelete = async (transactionId, amount) => {
+  const handleDelete = async (transactionId) => {
     if (!window.confirm("Are you sure you want to delete this transaction?"))
       return;
     setDeletingId(transactionId);
@@ -196,150 +203,146 @@ const TransactionsHistory = ({
 
   if (loading) {
     return (
-      <div className="mt-6 bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden">
-        <div className="p-5 border-b border-gray-100 flex items-center gap-2">
-          <div className="w-1.5 h-6 bg-gradient-to-b from-blue-500 to-purple-500 rounded-full"></div>
-          <h2 className="text-lg font-bold text-gray-800">Transactions</h2>
+      <TableContainer>
+        <div className="px-6 py-4 border-b sense-divider flex items-center justify-between">
+          <h2 className="text-[16px] font-semibold text-ink">Transactions</h2>
         </div>
         <div className="p-5 space-y-3">
           <TransactionSkeleton />
           <TransactionSkeleton />
           <TransactionSkeleton />
         </div>
-      </div>
+      </TableContainer>
     );
   }
 
   if (error) {
     return (
-      <div className="mt-6 bg-white rounded-2xl border border-red-200 shadow-lg p-6">
-        <div className="flex items-center gap-3 text-red-600">
-          <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center shrink-0">
-            <span className="text-xl">!</span>
-          </div>
-          <p className="font-medium">{error}</p>
+      <GlassCard padding="md">
+        <div className="flex items-center gap-3 rounded-tile border border-[var(--error-border)] bg-[var(--error-bg)] px-4 py-3">
+          <Badge variant="pink">!</Badge>
+          <p className="text-[13px] font-medium text-error-text">{error}</p>
         </div>
-      </div>
+      </GlassCard>
     );
   }
 
   if (!transactions.length) {
     return (
-      <div className="mt-6 bg-white rounded-2xl border border-gray-200 shadow-lg p-10 text-center">
-        <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
-          <HiOutlineCurrencyRupee className="w-8 h-8 text-gray-400" />
-        </div>
-        <p className="text-gray-500 font-medium">No transactions found.</p>
-        <p className="text-gray-400 text-sm mt-1">
-          Transactions will appear here once added.
-        </p>
-      </div>
+      <GlassCard padding="md">
+        <EmptyState
+          icon={LuIndianRupee}
+          title="No transactions found."
+          description="Transactions will appear here once added."
+        />
+      </GlassCard>
     );
   }
 
   return (
-    <div className="mt-6 bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden">
+    <TableContainer>
       {/* Header */}
-      <div className="p-5 border-b border-gray-100 flex flex-wrap items-center gap-2">
-        <div className="w-1.5 h-6 bg-gradient-to-b from-blue-500 to-purple-500 rounded-full"></div>
-        <h2 className="text-lg font-bold text-gray-800">Transactions</h2>
+      <div className="px-5 sm:px-6 py-4 border-b sense-divider flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-[16px] font-semibold text-ink">Transactions</h2>
+          {onRefresh && (
+            <Button
+              variant="icon"
+              size="sm"
+              onClick={onRefresh}
+              title="Refresh Transactions"
+              aria-label="Refresh transactions"
+            >
+              <LuRefreshCw className="w-4 h-4 text-accent" strokeWidth={1.65} />
+            </Button>
+          )}
+        </div>
 
-        {/* Month Filter */}
-        {availableMonths.length > 0 && (
-          <div className="relative ml-auto flex items-center gap-2">
-            <HiOutlineCalendar className="w-4 h-4 text-gray-400" />
-            <select
+        <div className="ml-auto flex flex-wrap items-center gap-2.5">
+          {availableMonths.length > 0 && (
+            <Select
+              leadingIcon={LuCalendar}
               value={activeSelectedMonth}
               onChange={(e) => handleSelectMonth(e.target.value)}
-              className="appearance-none bg-gray-50 border border-gray-200 text-gray-700 text-xs font-semibold rounded-xl px-3 py-1.5 pr-7 focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-300 transition-all duration-200 cursor-pointer hover:bg-gray-100"
+              aria-label="Filter transactions by month"
+              selectClassName="!py-1.5 !min-h-9 text-[12px]"
             >
               {availableMonths.map((m) => (
                 <option key={m.key} value={m.key}>
                   {m.label}
                 </option>
               ))}
-            </select>
-            <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2">
-              <svg className="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </div>
-          </div>
-        )}
+            </Select>
+          )}
 
-        <span className={`text-xs font-semibold text-purple-600 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-full ${availableMonths.length === 0 ? 'ml-auto' : ''}`}>
-          {filteredTransactions.length}{" "}
-          {filteredTransactions.length === 1 ? "entry" : "entries"}
-        </span>
+          <Badge variant="lavender">
+            {filteredTransactions.length}{" "}
+            {filteredTransactions.length === 1 ? "entry" : "entries"}
+          </Badge>
+        </div>
       </div>
 
       {/* Table Header - Desktop */}
-      <div
+      <TableHeader
         className={`hidden sm:grid ${
           accountType === "personal" ? "grid-cols-4" : "grid-cols-6"
-        } gap-4 px-6 py-3 bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-100 text-xs font-bold text-gray-500 uppercase tracking-wider`}
+        } gap-4 px-6 py-3`}
       >
         {accountType !== "personal" && <div>Paid By</div>}
         <div>Amount</div>
         <div>Where</div>
-        <div>Date & Time</div>
+        <div>Date &amp; Time</div>
         {accountType !== "personal" && <div>Member Expenses</div>}
         <div className="text-center">Action</div>
-      </div>
+      </TableHeader>
 
       {/* Transaction List */}
-      <ul className="divide-y divide-gray-100">
+      <div className="divide-y sense-divider">
         {filteredTransactions.length === 0 && (
-          <li className="p-8 text-center">
-            <HiOutlineCalendar className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-            <p className="text-gray-500 font-medium text-sm">No transactions for this month.</p>
-          </li>
+          <EmptyState
+            icon={LuCalendar}
+            title="No transactions for this month."
+            description="Select a different month or add a new expense."
+            className="py-10"
+          />
         )}
+
         {filteredTransactions.map((tx, idx) => (
-          <li key={tx._id || idx} className="group">
+          <TableRow key={tx._id || idx}>
             {/* Desktop View */}
             <div
               className={`hidden sm:grid ${
                 accountType === "personal" ? "sm:grid-cols-4" : "sm:grid-cols-6"
-              } gap-4 px-6 py-4 items-center hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-purple-50/50 transition-all duration-300`}
+              } gap-4 px-6 py-3.5 items-center`}
             >
-              {/* Paid By */}
               {accountType !== "personal" && (
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center shrink-0 shadow-sm">
-                    <span className="text-white text-xs font-bold">
-                      {tx.paidBy?.charAt(0).toUpperCase()}
-                    </span>
-                  </div>
-                  <span className="font-semibold text-gray-800 text-sm truncate">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Avatar name={tx.paidBy} size="sm" tone="peach" />
+                  <span className="font-medium text-ink text-[13px] truncate">
                     {tx.paidBy}
                   </span>
                 </div>
               )}
 
-              {/* Amount */}
               <div>
-                <span className="inline-flex items-center gap-1 font-bold text-green-600 bg-green-50 border border-green-200 px-2.5 py-1 rounded-lg text-sm">
+                <Badge variant="mint" className="text-[12px] font-semibold">
                   ₹{tx.amount}
-                </span>
+                </Badge>
               </div>
 
-              {/* Where */}
-              <div className="text-gray-800 font-semibold text-base truncate">
+              <div className="text-ink font-medium text-[14px] truncate min-w-0">
                 {tx.where}
               </div>
 
-              {/* Date */}
-              <div className="flex items-center gap-1.5 text-gray-500 text-xs">
-                <HiOutlineClock className="w-4 h-4 text-gray-400 shrink-0" />
-                <span>{formatDate(tx.date)}</span>
+              <div className="flex items-center gap-1.5 text-muted text-[12px] min-w-0">
+                <LuClock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                <span className="truncate">{formatDate(tx.date)}</span>
               </div>
 
-              {/* Member Expenses */}
               {accountType !== "personal" && (
                 <div>
                   {tx.memberExpenses && tx.memberExpenses.length > 0 ? (
-                    <div className="space-y-1">
+                    <div className="flex flex-wrap gap-1.5">
                       {tx.memberExpenses.map((expense, expenseIdx) => {
                         const memberName =
                           typeof expense === "object" && expense !== null && expense.member
@@ -353,88 +356,70 @@ const TransactionsHistory = ({
                             : expense;
 
                         return (
-                          <div
-                            key={expenseIdx}
-                            className="flex justify-between items-center bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-lg text-xs"
-                          >
-                            <span className="text-blue-700 font-medium truncate mr-2">
-                              {memberName}
-                            </span>
-                            <span className="text-blue-900 font-bold whitespace-nowrap">
-                              ₹{expAmount}
-                            </span>
-                          </div>
+                          <Badge key={expenseIdx} variant="sky">
+                            <span className="truncate max-w-20">{memberName}</span>
+                            <span className="font-semibold">₹{expAmount}</span>
+                          </Badge>
                         );
                       })}
                     </div>
                   ) : (
-                    <span className="text-gray-400 text-xs italic">
+                    <span className="text-muted text-[11px] italic">
                       No expenses
                     </span>
                   )}
                 </div>
               )}
 
-              {/* Action */}
               <div className="flex justify-center">
-                <button
-                  onClick={() => handleDelete(tx._id, tx.amount)}
-                  className="p-2.5 rounded-xl bg-red-50 border border-red-100 text-red-500 hover:bg-red-100 hover:border-red-200 hover:text-red-600 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:opacity-40 disabled:cursor-not-allowed"
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => handleDelete(tx._id)}
                   disabled={
                     deletingId === tx._id || user?.userName !== tx.paidBy
                   }
+                  loading={deletingId === tx._id}
                   title="Delete Transaction"
+                  aria-label="Delete Transaction"
+                  className="!px-2.5 !min-w-9"
                 >
-                  {deletingId === tx._id ? (
-                    <div className="w-5 h-5 rounded-full border-2 border-red-200 border-t-red-500 animate-spin"></div>
-                  ) : (
-                    <HiTrash className="w-4.5 h-4.5" />
-                  )}
-                </button>
+                  <LuTrash2 className="w-4 h-4" strokeWidth={1.65} />
+                </Button>
               </div>
             </div>
 
             {/* Mobile Card View */}
-            <div className="sm:hidden p-4 hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-purple-50/50 transition-all duration-300">
+            <div className="sm:hidden p-4">
               <div className="flex items-start gap-3">
-                {/* Avatar / Icon */}
                 {accountType !== "personal" ? (
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center shrink-0 shadow-sm">
-                    <span className="text-white text-sm font-bold">
-                      {tx.paidBy?.charAt(0).toUpperCase()}
-                    </span>
-                  </div>
+                  <Avatar name={tx.paidBy} size="md" tone="peach" />
                 ) : (
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center shrink-0 shadow-sm">
-                    <HiOutlineCurrencyRupee className="w-5 h-5 text-white" />
-                  </div>
+                  <Avatar size="md" tone="mint">
+                    <LuIndianRupee className="w-4 h-4 text-ink" strokeWidth={1.75} />
+                  </Avatar>
                 )}
 
-                {/* Details */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    {accountType !== "personal" ? (
-                      <span className="font-semibold text-gray-800 text-sm truncate">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    {accountType !== "personal" && (
+                      <span className="font-medium text-ink text-[13px] truncate">
                         {tx.paidBy}
                       </span>
-                    ) : null}
-                    <span className="font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-lg text-sm ml-auto shrink-0">
+                    )}
+                    <Badge variant="mint" className="ml-auto shrink-0 font-semibold">
                       ₹{tx.amount}
-                    </span>
+                    </Badge>
                   </div>
 
-                  {/* Where - Centered */}
-                  <div className="text-center my-2">
-                    <span className="font-semibold text-gray-800 text-base">
-                      {tx.where}
-                    </span>
-                  </div>
+                  <p className="font-semibold text-ink text-[15px] my-1.5">
+                    {tx.where}
+                  </p>
 
-                  {/* Member Expenses - Mobile */}
                   {accountType !== "personal" &&
                     tx.memberExpenses &&
                     tx.memberExpenses.length > 0 && (
-                      <div className="flex flex-col items-center gap-1.5 mb-2">
+                      <div className="flex flex-wrap gap-1.5 my-2">
                         {tx.memberExpenses.map((expense, expenseIdx) => {
                           const memberName =
                             typeof expense === "object" && expense !== null && expense.member
@@ -448,50 +433,41 @@ const TransactionsHistory = ({
                               : expense;
 
                           return (
-                            <div
-                              key={expenseIdx}
-                              className="flex items-center justify-between w-48 bg-blue-50 border border-blue-100 text-xs px-3 py-1.5 rounded-lg"
-                            >
-                              <span className="text-blue-700 font-medium truncate mr-2">
-                                {memberName}
-                              </span>
-                              <span className="text-blue-900 font-bold whitespace-nowrap">
-                                ₹{expAmount}
-                              </span>
-                            </div>
+                            <Badge key={expenseIdx} variant="sky">
+                              <span>{memberName}</span>
+                              <span className="font-semibold">₹{expAmount}</span>
+                            </Badge>
                           );
                         })}
                       </div>
                     )}
 
-                  {/* Date - Moved to last */}
-                  <div className="flex items-center justify-center gap-1 text-xs text-gray-500 mt-2">
-                    <HiOutlineClock className="w-3.5 h-3.5" />
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted mt-2">
+                    <LuClock className="w-3.5 h-3.5" strokeWidth={1.6} />
                     <span>{formatDate(tx.date)}</span>
                   </div>
                 </div>
 
-                {/* Delete Button - Mobile */}
-                <button
-                  onClick={() => handleDelete(tx._id, tx.amount)}
-                  className="p-2 rounded-xl bg-red-50 border border-red-100 text-red-500 hover:bg-red-100 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed shrink-0 self-center"
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => handleDelete(tx._id)}
                   disabled={
                     deletingId === tx._id || user?.userName !== tx.paidBy
                   }
+                  loading={deletingId === tx._id}
                   title="Delete Transaction"
+                  aria-label="Delete Transaction"
+                  className="!px-2.5 !min-w-9 shrink-0 self-center"
                 >
-                  {deletingId === tx._id ? (
-                    <div className="w-4 h-4 rounded-full border-2 border-red-200 border-t-red-500 animate-spin"></div>
-                  ) : (
-                    <HiTrash className="w-4 h-4" />
-                  )}
-                </button>
+                  <LuTrash2 className="w-4 h-4" strokeWidth={1.65} />
+                </Button>
               </div>
             </div>
-          </li>
+          </TableRow>
         ))}
-      </ul>
-    </div>
+      </div>
+    </TableContainer>
   );
 };
 

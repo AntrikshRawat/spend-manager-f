@@ -1,10 +1,15 @@
-import { useState } from 'react';
-import { HiX } from 'react-icons/hi';
-import { toast } from 'react-toastify';
-import axiosInstance from '../functions/axiosInstance';
+import { useState } from "react";
+import { LuLock } from "react-icons/lu";
+import { toast } from "react-toastify";
+import axiosInstance from "../functions/axiosInstance";
+import { Button, Input, Modal, Orb } from "./ui";
 
 const ChangePasswordPopup = ({ isOpen, onClose }) => {
-  const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmNewPassword: '' });
+  const [form, setForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmNewPassword: "",
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (e) => {
@@ -15,15 +20,15 @@ const ChangePasswordPopup = ({ isOpen, onClose }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.currentPassword || !form.newPassword || !form.confirmNewPassword) {
-      toast.error('Please fill in all fields');
+      toast.error("Please fill in all fields");
       return;
     }
     if (form.newPassword !== form.confirmNewPassword) {
-      toast.error('New passwords do not match');
+      toast.error("New passwords do not match");
       return;
     }
     if (form.newPassword.length < 6) {
-      toast.error('New password must be at least 6 characters');
+      toast.error("New password must be at least 6 characters");
       return;
     }
     try {
@@ -34,91 +39,86 @@ const ChangePasswordPopup = ({ isOpen, onClose }) => {
           oldPassword: form.currentPassword,
           newPassword: form.newPassword,
         },
-        { withCredentials: true }
+        { withCredentials: true },
       );
-      toast.success('Password updated successfully');
+      toast.success("Password updated successfully");
       onClose();
     } catch (err) {
-      const message = err?.response?.data?.message || 'Failed to update password';
+      const message = err?.response?.data?.message || "Failed to update password";
       toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black/40">
-      <div className="bg-white/95 rounded-xl shadow-xl w-full max-w-md mx-4 relative">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 transition-colors"
-        >
-          <HiX className="w-6 h-6" />
-        </button>
-        <div className="p-8">
-          <h2 className="text-3xl font-extrabold text-gray-900 mb-6 text-center">Change Password</h2>
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700">Current Password</label>
-              <input
-                id="currentPassword"
-                name="currentPassword"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={form.currentPassword}
-                onChange={handleChange}
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
-            </div>
-            <div>
-              <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700">New Password</label>
-              <input
-                id="newPassword"
-                name="newPassword"
-                type="password"
-                autoComplete="new-password"
-                required
-                value={form.newPassword}
-                onChange={handleChange}
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
-            </div>
-            <div>
-              <label htmlFor="confirmNewPassword" className="block text-sm font-medium text-gray-700">Confirm New Password</label>
-              <input
-                id="confirmNewPassword"
-                name="confirmNewPassword"
-                type="password"
-                required
-                value={form.confirmNewPassword}
-                onChange={handleChange}
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full py-2 px-4 rounded-md border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 shadow"
-                disabled={isSubmitting}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="w-full py-2 px-4 rounded-md bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold shadow hover:scale-105 transition-all disabled:opacity-60"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? 'Saving...' : 'Save Changes'}
-              </button>
-            </div>
-          </form>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Change Password"
+      subtitle="Update your account security"
+      icon={<Orb size="md" />}
+      maxWidth="md"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Input
+          id="popup-currentPassword"
+          label="Current Password"
+          labelIcon={LuLock}
+          name="currentPassword"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={form.currentPassword}
+          onChange={handleChange}
+          placeholder="Enter current password"
+        />
+
+        <Input
+          id="popup-newPassword"
+          label="New Password"
+          labelIcon={LuLock}
+          name="newPassword"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={form.newPassword}
+          onChange={handleChange}
+          placeholder="Enter new password"
+        />
+
+        <Input
+          id="popup-confirmNewPassword"
+          label="Confirm New Password"
+          labelIcon={LuLock}
+          name="confirmNewPassword"
+          type="password"
+          required
+          value={form.confirmNewPassword}
+          onChange={handleChange}
+          placeholder="Confirm new password"
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="w-full"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="accent"
+            loading={isSubmitting}
+            className="w-full"
+          >
+            {isSubmitting ? "Saving..." : "Save Changes"}
+          </Button>
         </div>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 };
 

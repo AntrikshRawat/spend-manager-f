@@ -1,63 +1,38 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 
-@keyframes gradient-flow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
+@theme inline {
+  --color-base: var(--bg-base);
+  --color-glow-warm: var(--bg-glow-warm);
+  --color-glow-cool: var(--bg-glow-cool);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-pink: var(--accent-pink);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --color-secondary: var(--text-secondary);
+  --color-pastel-pink: var(--pastel-pink);
+  --color-pastel-lavender: var(--pastel-lavender);
+  --color-pastel-mint: var(--pastel-mint);
+  --color-pastel-peach: var(--pastel-peach);
+  --color-pastel-sky: var(--pastel-sky);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-weak: var(--glass-weak);
+  --color-glass-border: var(--glass-border);
+  --color-error-text: var(--error-text);
 
-.gradient-flow {
-  background: linear-gradient(
-    -45deg,
-    #1e3a8a,
-    #3b82f6,
-    #6366f1,
-    #7c3aed,
-    #a855f7,
-    #4f46e5,
-    #2563eb,
-    #1e40af,
-    #1e3a8a
-  );
-  background-size: 400% 400%;
-  animation: gradient-flow 12s ease infinite;
-}
+  --radius-card: var(--radius-lg);
+  --radius-tile: var(--radius-md);
+  --radius-chip: var(--radius-sm);
+  --radius-pill: var(--radius-pill);
 
-.gradient-flow-text {
-  background: linear-gradient(
-    -45deg,
-    #1e3a8a,
-    #3b82f6,
-    #6366f1,
-    #7c3aed,
-    #a855f7,
-    #4f46e5,
-    #2563eb,
-    #1e40af,
-    #1e3a8a
-  );
-  background-size: 400% 400%;
-  animation: gradient-flow 12s ease infinite;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+  --shadow-soft: var(--shadow-soft);
+  --shadow-chip: var(--shadow-chip);
+  --shadow-accent: var(--glow-accent);
+  --shadow-inset: var(--inset-highlight);
 
-/* Custom scrollbar styling */
-::-webkit-scrollbar {
-  width: 5px;
-}
+  --font-sans: var(--font);
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #7288aa;
-  border-radius: 20px;
+  --blur-glass: var(--glass-blur);
 }

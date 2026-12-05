@@ -1,27 +1,205 @@
-import { Link, useNavigate } from "react-router-dom";
-import { useState, useEffect, useRef } from "react";
-import { HiBell, HiOutlineClock } from "react-icons/hi";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef, useMemo } from "react";
+import {
+  LuBell,
+  LuCheck,
+  LuClock,
+  LuHouse,
+  LuInfo,
+  LuKey,
+  LuLock,
+  LuLogIn,
+  LuLogOut,
+  LuMenu,
+  LuPlus,
+  LuUserPlus,
+  LuWallet,
+  LuX,
+} from "react-icons/lu";
 import useUserStore from "../store/useUserStore";
 import formatDate from "../functions/formatDate";
 import { toast } from "react-toastify";
 import axiosInstance from "../functions/axiosInstance";
 import useAccountStore from "../store/useAccountStore";
 import ProfileMenu from "./ProfileMenu";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Divider,
+  EmptyState,
+  GlassCard,
+  NavItem,
+  NavSectionLabel,
+  Orb,
+  PopoverSurface,
+  SearchInput,
+  Skeleton,
+} from "./ui";
 
-export default function Header() {
+// Notification Dropdown Component
+function NotificationDropdown({ onClose }) {
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const response = await axiosInstance.get(
+          `${import.meta.env.VITE_BACKEND_URL}/notifications`,
+          {
+            withCredentials: true,
+          },
+        );
+        setNotifications(response.data || []);
+      } catch (err) {
+        console.error("Error fetching notifications:", err);
+        setError("Failed to load notifications");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchNotifications();
+  }, []);
+
+  const visibleNotifications = notifications.slice(0, 5);
+
+  return (
+    <PopoverSurface className="max-sm:fixed max-sm:inset-x-3 max-sm:top-18 max-sm:w-auto sm:absolute sm:right-0 sm:mt-3 sm:w-96 z-50 sense-enter">
+      {/* Header */}
+      <div className="px-5 py-4 border-b sense-divider flex items-center gap-3">
+        <Orb size="sm" />
+        <h3 className="text-[14px] font-semibold text-ink flex-1">
+          Notifications
+        </h3>
+        {!loading && !error && visibleNotifications.length > 0 && (
+          <Badge variant="peach">{notifications.length}</Badge>
+        )}
+        <Button
+          variant="icon"
+          size="sm"
+          onClick={onClose}
+          aria-label="Close notifications"
+        >
+          <LuX className="w-4 h-4" strokeWidth={1.75} />
+        </Button>
+      </div>
+
+      <div className="max-h-96 overflow-y-auto">
+        {loading && (
+          <div className="p-4 space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex items-start gap-3">
+                <Skeleton className="w-8 h-8 shrink-0" rounded="pill" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="h-3 w-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {error && (
+          <div className="p-5 flex items-center gap-3">
+            <Badge variant="pink">!</Badge>
+            <p className="text-[13px] font-medium text-error-text">{error}</p>
+          </div>
+        )}
+
+        {!loading && !error && visibleNotifications.length === 0 && (
+          <EmptyState
+            icon={LuBell}
+            title="No notifications yet"
+            description="Activity updates will appear here."
+            className="py-8 px-4"
+          />
+        )}
+
+        {!loading && !error && visibleNotifications.length > 0 && (
+          <ul className="divide-y sense-divider">
+            {visibleNotifications.map((note, idx) => (
+              <li
+                key={note.id || note._id || idx}
+                className="px-5 py-3.5 hover:bg-glass-weak transition-colors duration-200"
+              >
+                <div className="flex items-start gap-3">
+                  <Avatar
+                    name={note.from || "System"}
+                    size="sm"
+                    tone="peach"
+                    className="mt-0.5"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2 mb-0.5">
+                      <span className="text-[12px] font-medium text-secondary truncate">
+                        {note.from || "System"}
+                      </span>
+                      {note.timestamp && (
+                        <span className="flex items-center gap-1 text-[10px] text-muted shrink-0">
+                          <LuClock className="w-3 h-3 shrink-0" strokeWidth={1.6} />
+                          {formatDate(note.timestamp)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[13px] text-ink leading-snug">
+                      {note.message || "No message"}
+                    </p>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {!loading && !error && notifications.length > 5 && (
+        <div className="p-3.5 border-t sense-divider bg-glass-weak">
+          <Button
+            variant="primary"
+            size="sm"
+            className="w-full"
+            onClick={() => {
+              onClose();
+              navigate("/notifications");
+            }}
+          >
+            View All Notifications
+          </Button>
+        </div>
+      )}
+    </PopoverSurface>
+  );
+}
+
+export default function Header({ children }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutMessage, setLogoutMessage] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  const searchRef = useRef(null);
+  const notificationRef = useRef(null);
+  const logoutTimeoutRef = useRef(null);
+
+  const createdAccounts = useAccountStore((a) => a.createdAccounts);
+  const joinedAccounts = useAccountStore((a) => a.joinedAccounts);
   const fetchAndUpdateAccounts = useAccountStore(
     (a) => a.fetchAndUpdateAccounts,
   );
   const clearAccounts = useAccountStore((a) => a.clearAccounts);
 
-  const logoutTimeoutRef = useRef(null);
   const { user, fetchUserInfo, logOutUser, isLoggedIn } = useUserStore();
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     const handleNotification = (e) => {
@@ -36,10 +214,10 @@ export default function Header() {
     };
     window.addEventListener("notificationEvent", handleNotification);
 
-    return ()=>{
-      window.removeEventListener('notificationEvent',handleNotification)
-    }
-  }, [fetchAndUpdateAccounts,navigate]);
+    return () => {
+      window.removeEventListener("notificationEvent", handleNotification);
+    };
+  }, [fetchAndUpdateAccounts, navigate]);
 
   useEffect(() => {
     const getUser = async () => {
@@ -52,25 +230,37 @@ export default function Header() {
   }, [fetchUserInfo, user, isLoggedIn]);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      setIsScrolled(currentScrollY > 20);
-    };
+    setIsMobileMenuOpen(false);
+    setIsNotificationOpen(false);
+    setIsSearchOpen(false);
+  }, [location.pathname]);
 
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setIsSearchOpen(false);
+      }
+      if (
+        notificationRef.current &&
+        !notificationRef.current.contains(e.target)
+      ) {
+        setIsNotificationOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
 
   const toggleMobileMenu = () => {
-    setIsMobileMenuOpen(!isMobileMenuOpen);
+    setIsMobileMenuOpen((prev) => !prev);
   };
 
   const toggleNotifications = () => {
-
-    setIsNotificationOpen(!isNotificationOpen);
+    setIsNotificationOpen((prev) => !prev);
   };
 
   const handleLogout = async () => {
+    setIsMobileMenuOpen(false);
     setIsLoggingOut(true);
     setLogoutMessage("Logging out...");
     try {
@@ -80,8 +270,8 @@ export default function Header() {
       setLogoutMessage("Logged out successfully!");
 
       logoutTimeoutRef.current = setTimeout(() => {
-          setIsLoggingOut(false);
-          navigate("/login");
+        setIsLoggingOut(false);
+        navigate("/login");
       }, 1000);
     } catch (error) {
       console.error("Logout error:", error);
@@ -89,488 +279,485 @@ export default function Header() {
       setLogoutMessage("Failed to log out. Please try again.");
 
       logoutTimeoutRef.current = setTimeout(() => {
-          setIsLoggingOut(false);
+        setIsLoggingOut(false);
       }, 2000);
     }
   };
 
-  // Notification Component with error boundaries
-  function NotificationDropdown({ onClose }) {
-    const [notifications, setNotifications] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
-    const navigate = useNavigate();
+  const searchItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const accounts = [
+      ...(Array.isArray(createdAccounts) ? createdAccounts : []),
+      ...(Array.isArray(joinedAccounts) ? joinedAccounts : []),
+    ].map((acc) => ({
+      id: acc._id,
+      title: acc.accountName,
+      subtitle: `${acc.accountType === "personal" ? "Personal" : "Shared"} account • ₹${acc.totalSpend ?? 0}`,
+      to: `/my-accounts/${acc._id}`,
+      tag: acc.accountType === "personal" ? "Personal" : "Shared",
+    }));
 
-    useEffect(() => {
-      const fetchNotifications = async () => {
+    const pages = user
+      ? [
+        { id: "home", title: "Home", subtitle: "Overview & features", to: "/", tag: "Page" },
+        { id: "accounts", title: "My Accounts", subtitle: "All spending groups", to: "/my-accounts", tag: "Page" },
+        { id: "create", title: "Create Account", subtitle: "New personal or shared group", to: "/create-account", tag: "Page" },
+        { id: "notifications", title: "Notifications", subtitle: "Recent activity updates", to: "/notifications", tag: "Page" },
+        { id: "password", title: "Change Password", subtitle: "Update security settings", to: "/change-password", tag: "Page" },
+        { id: "about", title: "About SpendMNR", subtitle: "Platform overview", to: "/about", tag: "Page" },
+      ]
+      : [
+        { id: "home", title: "Home", subtitle: "Overview & features", to: "/", tag: "Page" },
+        { id: "about", title: "About SpendMNR", subtitle: "Platform overview", to: "/about", tag: "Page" },
+        { id: "login", title: "Login", subtitle: "Sign in to your account", to: "/login", tag: "Page" },
+        { id: "signup", title: "Sign Up", subtitle: "Create a free profile", to: "/signup", tag: "Page" },
+      ];
 
-        setLoading(true);
-        setError(null);
+    const combined = [...accounts, ...pages];
+    if (!q) return combined.slice(0, 6);
+    return combined
+      .filter(
+        (item) =>
+          item.title?.toLowerCase().includes(q) ||
+          item.subtitle?.toLowerCase().includes(q),
+      )
+      .slice(0, 6);
+  }, [searchQuery, createdAccounts, joinedAccounts, user]);
 
-        try {
-          const response = await axiosInstance.get(
-            `${import.meta.env.VITE_BACKEND_URL}/notifications`,
-            {
-              withCredentials: true,
-            },
-          );
-            setNotifications(response.data || []);
-        } catch (err) {
-          console.error("Error fetching notifications:", err);
-            setError("Failed to load notifications");
-        } finally {
-            setLoading(false);
-        }
-      };
-
-      fetchNotifications();
-    }, []);
-
-    // Only show the first 5 notifications
-    const visibleNotifications = notifications.slice(0, 5);
-
-    return (
-      <div className="absolute right-0 max-md:-right-14 mt-2 w-80 xl:w-88 md:w-80 bg-white rounded-2xl border border-gray-200 shadow-lg z-50 overflow-hidden">
-        {/* Header */}
-        <div className="p-4 border-b border-gray-100 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center shadow-sm">
-            <HiBell className="w-4 h-4 text-white" />
-          </div>
-          <h3 className="text-sm font-bold text-gray-800 flex-1">
-            Notifications
-          </h3>
-          {!loading && !error && visibleNotifications.length > 0 && (
-            <span className="text-xs font-semibold text-purple-600 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">
-              {notifications.length}
-            </span>
-          )}
-          <button
-            onClick={onClose}
-            className="w-7 h-7 rounded-full bg-red-100 hover:bg-red-200 flex items-center justify-center text-red-500 hover:text-red-700 transition-colors duration-200"
-          >
-            &times;
-          </button>
-        </div>
-
-        <div className="max-h-96 overflow-y-auto">
-          {/* Loading State */}
-          {loading && (
-            <div className="p-4 space-y-3">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="animate-pulse flex items-start gap-3">
-                  <div className="w-8 h-8 bg-gray-200 rounded-full shrink-0"></div>
-                  <div className="flex-1 space-y-2">
-                    <div className="h-3 bg-gray-200 rounded w-24"></div>
-                    <div className="h-3 bg-gray-200 rounded w-full"></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Error State */}
-          {error && (
-            <div className="p-4 flex items-center gap-2 text-red-600">
-              <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center shrink-0">
-                <span className="text-sm font-bold">!</span>
-              </div>
-              <p className="text-sm font-medium">{error}</p>
-            </div>
-          )}
-
-          {/* Empty State */}
-          {!loading && !error && visibleNotifications.length === 0 && (
-            <div className="p-6 text-center">
-              <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3">
-                <HiBell className="w-6 h-6 text-gray-400" />
-              </div>
-              <p className="text-gray-500 text-sm font-medium">
-                No notifications yet
-              </p>
-              <p className="text-gray-400 text-xs mt-1">
-                Activity updates will appear here.
-              </p>
-            </div>
-          )}
-
-          {/* Notification Items */}
-          {!loading && !error && visibleNotifications.length > 0 && (
-            <ul className="divide-y divide-gray-100">
-              {visibleNotifications.map((note, idx) => (
-                <li
-                  key={note.id || idx}
-                  className="px-4 py-3 hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-purple-50/50 transition-all duration-300 cursor-pointer"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center shrink-0 shadow-sm mt-0.5">
-                      <span className="text-white text-[10px] font-bold">
-                        {(note.from || "S").charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-0.5">
-                        <span className="text-xs font-semibold text-gray-500">
-                          {note.from || "System"}
-                        </span>
-                        {note.timestamp && (
-                          <span className="flex items-center gap-1 text-[10px] text-gray-400">
-                            <HiOutlineClock className="w-3 h-3 shrink-0" />
-                            {formatDate(note.timestamp)}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm text-gray-800 leading-snug">
-                        {note.message || "No message"}
-                      </p>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Show More Button */}
-        {!loading && !error && notifications.length > 5 && (
-          <div className="p-3 border-t border-gray-100 text-center">
-            <button
-              className="w-full py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl hover:from-blue-600 hover:to-purple-600 transition-all duration-200 shadow-sm hover:shadow-md"
-              onClick={() => {
-                onClose();
-                navigate("/notifications");
-              }}
-            >
-              View All Notifications
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  }
+  const handleSearchKeyDown = (e) => {
+    if (e.key === "Enter" && searchItems.length > 0) {
+      e.preventDefault();
+      navigate(searchItems[0].to);
+      setIsSearchOpen(false);
+      setSearchQuery("");
+    } else if (e.key === "Escape") {
+      setIsSearchOpen(false);
+    }
+  };
 
   return (
     <>
+      {/* Logout Overlay Modal */}
       {isLoggingOut && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-md">
-          <div className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-2xl px-10 py-8 flex flex-col items-center gap-5 animate-fade-in border border-white/20">
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sense-backdrop sense-enter"
+          role="dialog"
+          aria-modal="true"
+        >
+          <GlassCard
+            variant="strong"
+            padding="lg"
+            className="flex flex-col items-center gap-4 text-center max-w-xs w-full"
+          >
             {logoutMessage === "Logging out..." ? (
               <>
-                <div className="relative">
-                  <div className="w-16 h-16 rounded-full bg-gradient-to-r from-red-500 to-orange-500 animate-pulse"></div>
-                  <svg
-                    className="absolute inset-0 animate-spin h-16 w-16 text-white"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8v8z"
-                    ></path>
-                  </svg>
-                </div>
-                <span className="text-lg font-semibold text-gray-700">
+                <Orb size="lg" pulse />
+                <span className="text-[16px] font-semibold text-ink">
                   {logoutMessage}
                 </span>
               </>
             ) : (
               <>
-                <div className="w-16 h-16 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 flex items-center justify-center">
-                  <svg
-                    className="h-8 w-8 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                </div>
-                <span className="text-lg font-semibold text-green-600">
+                <Avatar size="lg" tone="mint">
+                  <LuCheck className="w-7 h-7 text-ink" strokeWidth={2} />
+                </Avatar>
+                <span className="text-[16px] font-semibold text-ink">
                   {logoutMessage}
                 </span>
               </>
             )}
-          </div>
+          </GlassCard>
         </div>
       )}
 
-      <header
-        className={`fixed left-1/2 -translate-x-1/2 top-4 z-50 transition-all duration-500 ease-in-out shadow-inner ${
-          isScrolled
-            ? "bg-white/80 backdrop-blur-xl"
-            : "backdrop-blur-md gradient-flow"
-        } ${
-          isLoggingOut ? "filter blur-sm pointer-events-none select-none" : ""
-        } rounded-2xl w-[98%] max-w-7xl`}
-        style={{ boxShadow: "inset 0 2px 8px rgba(0, 0, 0, 0.1)" }}
+      {/* Sense Bento Shell */}
+      <div
+        className={`max-w-[1440px] mx-auto p-3 sm:p-5 lg:p-6 min-h-screen flex flex-col min-[900px]:flex-row gap-[var(--gap)] transition-all duration-300 ${isLoggingOut ? "blur-sm pointer-events-none select-none" : ""
+          }`}
       >
-        <nav className="px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div
-              className={`flex text-xl font-bold ${
-                isScrolled ? "text-gray-800" : "text-white"
-              }`}
-            >
-              <ProfileMenu onLogout={handleLogout} />
+        {/* Floating Glass Sidebar (Desktop >= 900px) */}
+        <aside className="hidden min-[900px]:flex flex-col w-60 xl:w-64 shrink-0 sticky top-6 self-start max-h-[calc(100vh-48px)]">
+          <GlassCard
+            padding="md"
+            className="flex flex-col justify-between gap-6 overflow-y-auto"
+          >
+            <div className="space-y-5">
+              {/* Brand Lockup */}
               <Link
                 to="/"
-                className={`text-2xl font-bold mx-1 ${
-                  isScrolled ? "text-gray-600" : "text-emerald-200"
-                }`}
+                className="flex items-center gap-3 px-1.5 py-1 rounded-pill sense-focus-ring"
               >
-                Spend
-                <p
-                  className={`inline ${
-                    isScrolled ? "text-gray-900" : "text-emerald-400"
-                  }`}
-                >
-                  MNR
-                </p>
+                <Orb size="md" />
+                <span className="text-[20px] font-semibold tracking-tight text-ink">
+                  Spend<span className="text-accent">MNR</span>
+                </span>
               </Link>
-            </div>
 
-            {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center space-x-6">
-              <div className="flex space-x-6">
-                <Link
-                  to="/"
-                  className={`transition-colors duration-200 ${
-                    isScrolled
-                      ? "text-gray-600 hover:text-gray-900"
-                      : "text-gray-200 hover:text-white"
-                  }`}
-                >
-                  Home
-                </Link>
-                <Link
-                  to="/about"
-                  className={`transition-colors duration-200 ${
-                    isScrolled
-                      ? "text-gray-600 hover:text-gray-900"
-                      : "text-gray-200 hover:text-white"
-                  }`}
-                >
-                  About
-                </Link>
-                {user && (
-                  <Link
-                    to="/my-accounts"
-                    className={`transition-colors duration-200 ${
-                      isScrolled
-                        ? "text-gray-600 hover:text-gray-900"
-                        : "text-gray-200 hover:text-white"
-                    }`}
-                  >
-                    My Accounts
-                  </Link>
-                )}
-              </div>
-
-              <div className="flex items-center space-x-4">
-                {/* Notification Bell - Only show if user is logged in */}
-                {user && (
-                  <div className="relative">
-                    <button
-                      onClick={toggleNotifications}
-                      className={`p-2 rounded-full transition-colors duration-200 ${
-                        isScrolled
-                          ? "text-gray-600 hover:bg-gray-100"
-                          : "text-white hover:bg-white/10"
-                      }`}
-                    >
-                      <HiBell
-                        className={`w-6 h-6 ${
-                          isScrolled ? "text-orange-500" : "text-white"
-                        }`}
-                      />
-                    </button>
-                    {isNotificationOpen && (
-                      <NotificationDropdown onClose={toggleNotifications} />
-                    )}
-                  </div>
-                )}
-
-                {!user && (
+              {/* General Navigation */}
+              <nav aria-label="Primary navigation" className="space-y-1">
+                <NavSectionLabel>General</NavSectionLabel>
+                <NavItem to="/" icon={LuHouse} label="Home" end />
+                {user ? (
                   <>
-                    <div className="h-6 w-px bg-gray-300"></div>
-                    <Link
-                      to="/login"
-                      className={`px-4 py-2 rounded-md transition-all duration-200 ${
-                        isScrolled
-                          ? "text-gray-800 hover:bg-gray-100"
-                          : "text-white hover:bg-white/10"
-                      }`}
-                    >
-                      Login
-                    </Link>
-                    <Link
-                      to="/signup"
-                      className={`px-4 py-2 rounded-md transition-all duration-200 ${
-                        isScrolled
-                          ? "bg-gray-800 text-white hover:bg-gray-700"
-                          : "bg-white text-gray-800 hover:bg-gray-100"
-                      }`}
-                    >
-                      Sign Up
-                    </Link>
+                    <NavItem
+                      to="/my-accounts"
+                      icon={LuWallet}
+                      label="My Accounts"
+                    />
+                    <NavItem
+                      to="/create-account"
+                      icon={LuPlus}
+                      label="Create Account"
+                    />
+                    <NavItem
+                      to="/notifications"
+                      icon={LuBell}
+                      label="Notifications"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <NavItem to="/about" icon={LuInfo} label="About" />
+                    <NavItem to="/login" icon={LuLogIn} label="Login" />
+                    <NavItem to="/signup" icon={LuUserPlus} label="Sign Up" />
                   </>
                 )}
-              </div>
+              </nav>
             </div>
 
-            {/* Mobile menu button */}
-            <div className="md:hidden flex items-center space-x-4">
-              {/* Mobile Notification Bell - Only show if user is logged in */}
+            {/* Others Section */}
+            <div className="space-y-2 pt-2">
+              <Divider className="mb-3" />
+              <NavSectionLabel>Others</NavSectionLabel>
+              {user ? (
+                <nav aria-label="Account navigation" className="space-y-1">
+                  <NavItem to="/about" icon={LuInfo} label="About" />
+                  <NavItem
+                    to="/change-password"
+                    icon={LuLock}
+                    label="Password"
+                  />
+                  <NavItem
+                    icon={LuLogOut}
+                    label="Logout"
+                    onClick={handleLogout}
+                  />
+                </nav>
+              ) : (
+                <nav aria-label="Help navigation" className="space-y-1">
+                  <NavItem
+                    to="/forgot-password"
+                    icon={LuKey}
+                    label="Reset Password"
+                  />
+                </nav>
+              )}
+            </div>
+          </GlassCard>
+        </aside>
+
+        {/* Main Right Column */}
+        <div className="flex-1 min-w-0 flex flex-col gap-[var(--gap)] pb-24 min-[900px]:pb-4">
+          {/* Top Bar */}
+          <header className="relative z-30 flex items-center justify-between gap-3">
+            {/* Mobile Brand Lockup (<900px) */}
+            <Link
+              to="/"
+              className="flex min-[900px]:hidden items-center gap-2.5 shrink-0 sense-focus-ring rounded-pill"
+            >
+              <Orb size="md" />
+              <span className="text-[17px] font-semibold tracking-tight text-ink hidden sm:inline">
+                Spend<span className="text-accent">MNR</span>
+              </span>
+            </Link>
+
+            {/* Search Pill */}
+            <div className="relative flex-1 max-w-md" ref={searchRef}>
+              <SearchInput
+                glassBlur
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setIsSearchOpen(true);
+                }}
+                onFocus={() => setIsSearchOpen(true)}
+                onKeyDown={handleSearchKeyDown}
+                onClear={() => setSearchQuery("")}
+                placeholder="Search..."
+                aria-label="Search accounts or pages"
+              />
+
+              {isSearchOpen && (
+                <PopoverSurface className="max-sm:fixed max-sm:inset-x-3 max-sm:top-18 sm:absolute sm:left-0 sm:right-0 sm:mt-2 z-50 sense-enter">
+                  <div className="px-4 py-2.5 border-b sense-divider flex items-center justify-between">
+                    <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted">
+                      Quick Jump
+                    </span>
+                    <span className="text-[10px] text-muted">
+                      {searchItems.length} results
+                    </span>
+                  </div>
+                  {searchItems.length > 0 ? (
+                    <ul className="max-h-72 overflow-y-auto divide-y sense-divider">
+                      {searchItems.map((item) => (
+                        <li key={`${item.tag}-${item.id}`}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigate(item.to);
+                              setIsSearchOpen(false);
+                              setSearchQuery("");
+                            }}
+                            className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-glass-weak transition-colors duration-200 cursor-pointer sense-focus-ring"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-medium text-ink truncate">
+                                {item.title}
+                              </p>
+                              <p className="text-[11px] text-muted truncate">
+                                {item.subtitle}
+                              </p>
+                            </div>
+                            <Badge
+                              variant={
+                                item.tag === "Personal"
+                                  ? "mint"
+                                  : item.tag === "Shared"
+                                    ? "peach"
+                                    : "lavender"
+                              }
+                            >
+                              {item.tag}
+                            </Badge>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="px-4 py-5 text-center text-[12px] text-muted">
+                      No matching accounts or pages.
+                    </div>
+                  )}
+                </PopoverSurface>
+              )}
+            </div>
+
+            {/* Right Action Cluster */}
+            <div className="flex items-center gap-2.5 shrink-0">
               {user && (
-                <div className="relative">
-                  <button
+                <div className="relative" ref={notificationRef}>
+                  <Button
+                    variant="icon"
                     onClick={toggleNotifications}
-                    className={`p-2 rounded-full transition-colors duration-200 ${
-                      isScrolled
-                        ? "text-gray-600 hover:bg-gray-100"
-                        : "text-white hover:bg-white/10"
-                    }`}
+                    aria-label="Open notifications"
+                    aria-expanded={isNotificationOpen}
+                    className={
+                      isNotificationOpen
+                        ? "!bg-[var(--surface-white)] !shadow-chip"
+                        : ""
+                    }
                   >
-                    <HiBell
-                      className={`w-6 h-6 ${
-                        isScrolled ? "text-orange-500" : "text-white"
-                      }`}
+                    <LuBell
+                      className={`w-4 h-4 ${isNotificationOpen ? "text-accent" : "text-ink"
+                        }`}
+                      strokeWidth={1.65}
                     />
-                  </button>
+                  </Button>
                   {isNotificationOpen && (
-                    <NotificationDropdown onClose={toggleNotifications} />
+                    <NotificationDropdown
+                      onClose={() => setIsNotificationOpen(false)}
+                    />
                   )}
                 </div>
               )}
 
-              <button
-                onClick={toggleMobileMenu}
-                className={`inline-flex items-center justify-center p-2 rounded-md ${
-                  isScrolled ? "text-gray-600" : "text-white"
-                } hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white`}
-                aria-expanded="false"
-              >
-                <span className="sr-only">Open main menu</span>
-                {/* Hamburger icon */}
-                <svg
-                  className={`${isMobileMenuOpen ? "hidden" : "block"} h-6 w-6`}
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 6h16M4 12h16M4 18h16"
-                  />
-                </svg>
-                {/* Close icon */}
-                <svg
-                  className={`${isMobileMenuOpen ? "block" : "hidden"} h-6 w-6`}
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
-          </div>
+              {user ? (
+                <ProfileMenu onLogout={handleLogout} />
+              ) : (
+                <div className="hidden sm:flex items-center gap-2">
+                  <Button variant="secondary" size="sm" to="/login">
+                    Login
+                  </Button>
+                  <Button variant="primary" size="sm" to="/signup">
+                    Sign Up
+                  </Button>
+                </div>
+              )}
 
-          {/* Mobile menu */}
-          <div className={`${isMobileMenuOpen ? "block" : "hidden"} md:hidden`}>
-            <div className="pt-2 pb-3 space-y-1">
-              <Link
-                to="/"
-                className={`block px-3 py-2 rounded-md text-base font-medium ${
-                  isScrolled
-                    ? "text-gray-600 hover:bg-gray-50"
-                    : "text-white hover:bg-white/10"
-                }`}
-                onClick={() => setIsMobileMenuOpen(false)}
+              {/* Mobile Drawer Toggle (<900px) */}
+              <Button
+                variant="icon"
+                onClick={toggleMobileMenu}
+                aria-label="Toggle navigation menu"
+                aria-expanded={isMobileMenuOpen}
+                className="min-[900px]:hidden"
               >
-                Home
-              </Link>
-              <Link
-                to="/about"
-                className={`block px-3 py-2 rounded-md text-base font-medium ${
-                  isScrolled
-                    ? "text-gray-600 hover:bg-gray-50"
-                    : "text-white hover:bg-white/10"
-                }`}
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                About
-              </Link>
+                {isMobileMenuOpen ? (
+                  <LuX className="w-4 h-4" strokeWidth={1.75} />
+                ) : (
+                  <LuMenu className="w-4 h-4" strokeWidth={1.75} />
+                )}
+              </Button>
+            </div>
+          </header>
+
+          {/* Mobile Collapsible Glass Drawer (<900px) */}
+          {isMobileMenuOpen && (
+            <GlassCard
+              variant="strong"
+              padding="md"
+              className="min-[900px]:hidden space-y-3 sense-enter z-30"
+            >
+              <NavSectionLabel>Navigation</NavSectionLabel>
+              <div className="grid grid-cols-2 gap-2">
+                <NavItem
+                  to="/"
+                  icon={LuHouse}
+                  label="Home"
+                  end
+                  onClick={() => setIsMobileMenuOpen(false)}
+                />
+                <NavItem
+                  to="/about"
+                  icon={LuInfo}
+                  label="About"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                />
+                {user ? (
+                  <>
+                    <NavItem
+                      to="/my-accounts"
+                      icon={LuWallet}
+                      label="My Accounts"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    />
+                    <NavItem
+                      to="/create-account"
+                      icon={LuPlus}
+                      label="Create Account"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    />
+                    <NavItem
+                      to="/notifications"
+                      icon={LuBell}
+                      label="Notifications"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    />
+                    <NavItem
+                      to="/change-password"
+                      icon={LuLock}
+                      label="Password"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <NavItem
+                      to="/login"
+                      icon={LuLogIn}
+                      label="Login"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    />
+                    <NavItem
+                      to="/signup"
+                      icon={LuUserPlus}
+                      label="Sign Up"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    />
+                  </>
+                )}
+              </div>
               {user && (
                 <>
-                  <Link
-                    to="/my-accounts"
-                    className={`block px-3 py-2 rounded-md text-base font-medium ${
-                      isScrolled
-                        ? "text-gray-600 hover:bg-gray-50"
-                        : "text-white hover:bg-white/10"
-                    }`}
-                    onClick={() => setIsMobileMenuOpen(false)}
+                  <Divider />
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    leadingIcon={LuLogOut}
+                    onClick={handleLogout}
+                    className="w-full"
                   >
-                    My Accounts
-                  </Link>
+                    Log out
+                  </Button>
                 </>
               )}
-              {!user && (
-                <>
-                  <Link
-                    to="/login"
-                    className={`block px-3 py-2 rounded-md text-base font-medium ${
-                      isScrolled
-                        ? "text-gray-600 hover:bg-gray-50"
-                        : "text-white hover:bg-white/10"
-                    }`}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    to="/signup"
-                    className={`block px-3 py-2 rounded-md text-base font-medium ${
-                      isScrolled
-                        ? "text-gray-600 hover:bg-gray-50"
-                        : "text-white hover:bg-white/10"
-                    }`}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    Sign Up
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        </nav>
-      </header>
+            </GlassCard>
+          )}
+
+          {/* Main Page Content */}
+          <main className="flex-1 min-w-0">{children}</main>
+        </div>
+      </div>
+
+      {/* Mobile Floating Bottom Glass Navigation (<900px) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="min-[900px]:hidden fixed bottom-3 inset-x-3 z-40"
+      >
+        <GlassCard
+          variant="strong"
+          padding="none"
+          className="px-2 py-1.5 flex items-center justify-around gap-1"
+        >
+          <NavItem
+            to="/"
+            icon={LuHouse}
+            label="Home"
+            end
+            stacked
+            className="flex-1 min-w-0"
+          />
+          {user ? (
+            <>
+              <NavItem
+                to="/my-accounts"
+                icon={LuWallet}
+                label="Accounts"
+                stacked
+                className="flex-1 min-w-0"
+              />
+              <NavItem
+                to="/create-account"
+                icon={LuPlus}
+                label="New"
+                stacked
+                className="flex-1 min-w-0"
+              />
+              <NavItem
+                to="/notifications"
+                icon={LuBell}
+                label="Alerts"
+                stacked
+                className="flex-1 min-w-0"
+              />
+            </>
+          ) : (
+            <>
+              <NavItem
+                to="/about"
+                icon={LuInfo}
+                label="About"
+                stacked
+                className="flex-1 min-w-0"
+              />
+              <NavItem
+                to="/login"
+                icon={LuLogIn}
+                label="Login"
+                stacked
+                className="flex-1 min-w-0"
+              />
+              <NavItem
+                to="/signup"
+                icon={LuUserPlus}
+                label="Sign Up"
+                stacked
+                className="flex-1 min-w-0"
+              />
+            </>
+          )}
+        </GlassCard>
+      </nav>
     </>
   );
 }

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { HiStar, HiOutlineX } from "react-icons/hi";
+import { LuArrowUpRight, LuStar } from "react-icons/lu";
 import useUserStore from "../store/useUserStore";
+import { Button, Divider, GlassCard, Modal, Orb } from "./ui";
 
 export default function Footer() {
   const [showModal, setShowModal] = useState(false);
@@ -22,124 +23,127 @@ export default function Footer() {
 
   return (
     <>
-      <footer className="relative bg-gradient-to-r from-blue-600 to-purple-600 text-white py-8 px-4 gradient-flow">
-        {/* CTA Section */}
-      <div className="bg-transparent">
-        <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8 lg:flex lg:items-center lg:justify-between">
-          <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-            <span className="block">
-              Ready to start managing your expenses?
-            </span>
-            <span className="block text-blue-100">
-              Create your account today.
-            </span>
-          </h2>
-          <div className="mt-8 flex lg:mt-0 lg:flex-shrink-0">
-            <div className="inline-flex rounded-md shadow">
-              <Link
+      <footer className="mt-[var(--gap)]">
+        <GlassCard dotTexture padding="lg">
+          {/* CTA Row */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div className="flex items-start sm:items-center gap-4">
+              <Orb size="md" className="mt-1 sm:mt-0" />
+              <div>
+                <h2 className="text-[20px] sm:text-[24px] font-semibold tracking-tight text-ink leading-snug">
+                  Ready to start managing your expenses?
+                </h2>
+                <p className="text-[14px] text-secondary mt-1">
+                  Create your account today.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Button
+                variant="primary"
+                size="lg"
                 to="/create-account"
-                className="inline-flex items-center justify-center px-5 py-3 border border-transparent text-base font-medium rounded-md text-blue-600 bg-white hover:bg-blue-50 transition-all duration-200 transform hover:scale-105"
+                trailingIcon={LuArrowUpRight}
               >
                 Get started
-              </Link>
+              </Button>
+              <Button variant="secondary" size="lg" to="/about">
+                Learn more
+              </Button>
             </div>
-            <div className="ml-3 inline-flex rounded-md shadow">
+          </div>
+
+          <Divider className="my-6" />
+
+          {/* Footer Bottom Links */}
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="flex flex-col items-center md:items-start">
+              <span className="font-semibold text-[15px] text-ink tracking-tight">
+                Spend Manager
+              </span>
+              <span className="text-[12px] text-muted">
+                &copy; {new Date().getFullYear()} All rights reserved.
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-5 text-[13px] font-medium text-secondary">
+              <Link
+                to="/"
+                className="hover:text-ink transition-colors duration-200 sense-focus-ring rounded-pill px-2 py-1"
+              >
+                Home
+              </Link>
               <Link
                 to="/about"
-                className="inline-flex items-center justify-center px-5 py-3 border border-transparent text-base font-medium rounded-md text-white bg-blue-500 hover:bg-blue-400 transition-all duration-200 transform hover:scale-105"
+                className="hover:text-ink transition-colors duration-200 sense-focus-ring rounded-pill px-2 py-1"
               >
-                Learn more
+                About
+              </Link>
+              <Link
+                to={!user ? "/login" : "/my-accounts"}
+                className="hover:text-ink transition-colors duration-200 sense-focus-ring rounded-pill px-2 py-1"
+              >
+                My Accounts
               </Link>
             </div>
-          </div>
-        </div>
-      </div>
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex flex-col items-center md:items-start">
-            <span className="font-bold text-lg tracking-wide">
-              Spend Manager
-            </span>
-            <span className="text-sm text-blue-100">
-              &copy; {new Date().getFullYear()} All rights reserved.
-            </span>
-          </div>
-          <div className="flex gap-6 mt-4 md:mt-0">
-            <Link
-              to="/"
-              className="hover:underline hover:text-blue-200 transition"
+
+            <Button
+              variant="secondary"
+              size="sm"
+              leadingIcon={LuStar}
+              onClick={() => setShowModal(true)}
             >
-              Home
-            </Link>
-            <Link
-              to="/about"
-              className="hover:underline hover:text-blue-200 transition"
-            >
-              About
-            </Link>
-            <Link
-              to={!user ? "/login" : "/my-accounts"}
-              className="hover:underline hover:text-blue-200 transition"
-            >
-              My Accounts
-            </Link>
+              Send Feedback
+            </Button>
           </div>
-          <button
-            onClick={() => setShowModal(true)}
-            className="mt-4 md:mt-0 px-5 py-2 rounded-lg bg-white/20 hover:bg-white/30 text-white font-semibold shadow transition-all duration-200"
-          >
-            Send Feedback
-          </button>
-        </div>
+        </GlassCard>
 
         {/* Feedback Modal */}
-        {showModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-            <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-xs relative animate-fadeIn">
-              <button
-                className="absolute top-3 right-3 text-gray-400 hover:text-gray-700 text-2xl"
-                onClick={() => setShowModal(false)}
-                aria-label="Close"
-              >
-                <HiOutlineX />
-              </button>
-              <h3 className="text-xl font-bold text-gray-800 mb-4 text-center">
-                Rate Your Experience
-              </h3>
-              <form
-                onSubmit={handleSubmit}
-                className="flex flex-col items-center"
-              >
-                <div className="flex gap-1 mb-4">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      type="button"
-                      key={star}
-                      onClick={() => setRating(star)}
-                      onMouseEnter={() => setHover(star)}
-                      onMouseLeave={() => setHover(0)}
-                      className="focus:outline-none"
-                    >
-                      <HiStar
-                        className={`text-3xl transition-colors duration-150 ${
-                          (hover || rating) >= star
-                            ? "text-yellow-400"
-                            : "text-gray-300"
-                        }`}
-                      />
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="submit"
-                  disabled={rating === 0 || submitted}
-                  className="w-full px-4 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold shadow hover:from-blue-700 hover:to-purple-700 transition-all duration-200 disabled:opacity-60"
-                >
-                  {submitted ? "Thank you!" : "Submit"}
-                </button>
-              </form>
+        <Modal
+          isOpen={showModal}
+          onClose={() => setShowModal(false)}
+          title="Rate Your Experience"
+          subtitle="Tell us how Spend Manager feels"
+          icon={<Orb size="md" />}
+          maxWidth="xs"
+        >
+          <form onSubmit={handleSubmit} className="flex flex-col items-center">
+            <div className="flex gap-1.5 mb-6">
+              {[1, 2, 3, 4, 5].map((star) => {
+                const active = (hover || rating) >= star;
+                return (
+                  <button
+                    type="button"
+                    key={star}
+                    onClick={() => setRating(star)}
+                    onMouseEnter={() => setHover(star)}
+                    onMouseLeave={() => setHover(0)}
+                    aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
+                    className="w-10 h-10 rounded-pill flex items-center justify-center sense-interactive sense-focus-ring cursor-pointer hover:bg-glass-weak"
+                  >
+                    <LuStar
+                      className={`w-6 h-6 transition-colors duration-150 ${
+                        active
+                          ? "text-accent fill-accent"
+                          : "text-muted"
+                      }`}
+                      strokeWidth={1.6}
+                    />
+                  </button>
+                );
+              })}
             </div>
-          </div>
-        )}
+            <Button
+              type="submit"
+              variant="accent"
+              disabled={rating === 0 || submitted}
+              className="w-full"
+            >
+              {submitted ? "Thank you!" : "Submit"}
+            </Button>
+          </form>
+        </Modal>
       </footer>
     </>
   );

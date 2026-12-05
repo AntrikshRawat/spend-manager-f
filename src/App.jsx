@@ -61,7 +61,7 @@ export default function App() {
   }, [userId]);
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen text-ink font-sans">
       <ToastContainer
         position="top-right"
         autoClose={2500}

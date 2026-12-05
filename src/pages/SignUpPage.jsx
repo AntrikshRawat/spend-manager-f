@@ -1,19 +1,27 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { HiOutlineUserAdd, HiOutlineUser, HiOutlineMail, HiOutlineLockClosed, HiOutlineEye, HiOutlineEyeOff, HiOutlineIdentification } from "react-icons/hi";
+import {
+  LuEye,
+  LuEyeOff,
+  LuIdCard,
+  LuLock,
+  LuMail,
+  LuUser,
+} from "react-icons/lu";
 import axiosInstance from "../functions/axiosInstance";
 import useUserStore from "../store/useUserStore";
 import { toast } from "react-toastify";
 import { GoogleLogin } from "@react-oauth/google";
 import axios from "axios";
+import { Button, Divider, GlassCard, Input, Orb } from "../components/ui";
 
 export default function SignUpPage() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const fetchUserInfo = useUserStore(u=>u.fetchUserInfo);
-  const setToken = useUserStore(u=>u.setToken);
+  const fetchUserInfo = useUserStore((u) => u.fetchUserInfo);
+  const setToken = useUserStore((u) => u.setToken);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     firstName: "",
@@ -23,11 +31,11 @@ export default function SignUpPage() {
     password: "",
     confirmPassword: "",
   });
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    // Validate passwords match
     if (formData.password !== formData.confirmPassword) {
       setError("Passwords do not match");
       return;
@@ -49,7 +57,7 @@ export default function SignUpPage() {
             "Content-Type": "application/json",
           },
           withCredentials: true,
-        }
+        },
       );
       toast.success(data?.message);
       if (data?.authToken) {
@@ -84,7 +92,7 @@ export default function SignUpPage() {
       const { data } = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}/auth/v1/google`,
         { token },
-        { withCredentials: true }
+        { withCredentials: true },
       );
       toast.success(data?.message || "Google login successful!");
       if (data?.authToken) {
@@ -95,7 +103,8 @@ export default function SignUpPage() {
       });
     } catch (err) {
       const errorMsg =
-        err.response?.data?.message || "Google sign up failed. Please try again.";
+        err.response?.data?.message ||
+        "Google sign up failed. Please try again.";
       setError(errorMsg);
       toast.error(errorMsg);
     } finally {
@@ -108,232 +117,166 @@ export default function SignUpPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Animated Background Orbs */}
-      <div className="absolute top-20 left-10 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"></div>
-      <div className="absolute bottom-20 right-10 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" style={{ animationDelay: '2s' }}></div>
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-pink-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '4s' }}></div>
+    <div className="max-w-md mx-auto py-4 sm:py-6 sense-enter">
+      <GlassCard padding="none" className="overflow-hidden">
+        {/* Header */}
+        <div className="p-6 pb-5 dot-texture border-b sense-divider text-center space-y-2">
+          <Orb size="lg" className="mx-auto mb-1" />
+          <h1 className="text-[24px] font-semibold text-ink tracking-tight">
+            Create Account
+          </h1>
+          <p className="text-[13px] text-secondary">
+            Already have an account?{" "}
+            <Link
+              to="/login"
+              className="font-semibold text-accent hover:underline underline-offset-2 sense-focus-ring rounded-pill px-1"
+            >
+              Sign in
+            </Link>
+          </p>
+        </div>
 
-      <div className="relative z-10 max-w-md w-full">
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden">
-          {/* Header */}
-          <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-6 text-center">
-            <div className="w-14 h-14 rounded-xl bg-white/20 flex items-center justify-center mx-auto mb-3">
-              <HiOutlineUserAdd className="w-7 h-7 text-white" />
-            </div>
-            <h2 className="text-2xl font-bold text-white">Create Account</h2>
-            <p className="text-white/70 text-sm mt-1">
-              Already have an account?{" "}
-              <Link
-                to="/login"
-                className="font-semibold text-white hover:text-white/90 underline underline-offset-2 transition-colors"
-              >
-                Sign in
-              </Link>
-            </p>
+        {/* Form */}
+        <form className="p-6 space-y-4" onSubmit={handleSubmit}>
+          <div className="google-auth-fullwidth w-full">
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={handleGoogleError}
+              theme="outline"
+              size="large"
+              shape="pill"
+              text="continue_with"
+              width="100%"
+            />
           </div>
 
-          {/* Form */}
-          <form className="p-6 space-y-5" onSubmit={handleSubmit}>
-            {/* Google Login */}
-            <div className="google-auth-fullwidth w-full">
-              <GoogleLogin
-                onSuccess={handleGoogleSuccess}
-                onError={handleGoogleError}
-                theme="outline"
-                size="large"
-                shape="pill"
-                text="continue_with"
-                width="100%"
-              />
-            </div>
+          <Divider label="OR" />
 
-            {/* Divider */}
-            <div className="relative flex items-center">
-              <div className="flex-1 border-t border-gray-200"></div>
-              <span className="px-3 text-xs font-medium text-gray-400 bg-white">OR</span>
-              <div className="flex-1 border-t border-gray-200"></div>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              id="firstName"
+              name="firstName"
+              type="text"
+              label="First Name"
+              labelIcon={LuUser}
+              required
+              placeholder="First name"
+              value={formData.firstName}
+              onChange={handleChange}
+            />
+            <Input
+              id="lastName"
+              name="lastName"
+              type="text"
+              label="Last Name"
+              labelIcon={LuUser}
+              required
+              placeholder="Last name"
+              value={formData.lastName}
+              onChange={handleChange}
+            />
+          </div>
 
-            {/* Name Row */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label
-                  htmlFor="firstName"
-                  className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 mb-2"
-                >
-                  <HiOutlineUser className="w-4 h-4 text-gray-400" />
-                  First Name
-                </label>
-                <input
-                  id="firstName"
-                  name="firstName"
-                  type="text"
-                  required
-                  className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white placeholder-gray-400 text-gray-900"
-                  placeholder="First name"
-                  value={formData.firstName}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="lastName"
-                  className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 mb-2"
-                >
-                  <HiOutlineUser className="w-4 h-4 text-gray-400" />
-                  Last Name
-                </label>
-                <input
-                  id="lastName"
-                  name="lastName"
-                  type="text"
-                  required
-                  className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white placeholder-gray-400 text-gray-900"
-                  placeholder="Last name"
-                  value={formData.lastName}
-                  onChange={handleChange}
-                />
-              </div>
-            </div>
+          <Input
+            id="username"
+            name="userName"
+            type="text"
+            label="Username"
+            labelIcon={LuIdCard}
+            required
+            placeholder="Choose a username"
+            value={formData.userName}
+            onChange={handleChange}
+          />
 
-            {/* Username */}
-            <div>
-              <label
-                htmlFor="username"
-                className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 mb-2"
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            label="Email Address"
+            labelIcon={LuMail}
+            required
+            placeholder="Enter your email"
+            value={formData.email}
+            onChange={handleChange}
+          />
+
+          <Input
+            id="password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            label="Password"
+            labelIcon={LuLock}
+            required
+            placeholder="Create a password"
+            value={formData.password}
+            onChange={handleChange}
+            trailingAction={
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() => setShowPassword(!showPassword)}
+                className="w-8 h-8 rounded-pill flex items-center justify-center text-muted hover:text-ink hover:bg-glass transition-colors cursor-pointer sense-focus-ring"
               >
-                <HiOutlineIdentification className="w-4 h-4 text-gray-400" />
-                Username
-              </label>
-              <input
-                id="username"
-                name="userName"
-                type="text"
-                required
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white placeholder-gray-400 text-gray-900"
-                placeholder="Choose a username"
-                value={formData.userName}
-                onChange={handleChange}
-              />
-            </div>
+                {showPassword ? (
+                  <LuEyeOff className="w-4 h-4" strokeWidth={1.65} />
+                ) : (
+                  <LuEye className="w-4 h-4" strokeWidth={1.65} />
+                )}
+              </button>
+            }
+          />
 
-            {/* Email */}
-            <div>
-              <label
-                htmlFor="email"
-                className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 mb-2"
+          <Input
+            id="confirmPassword"
+            name="confirmPassword"
+            type={showConfirmPassword ? "text" : "password"}
+            label="Confirm Password"
+            labelIcon={LuLock}
+            required
+            placeholder="Confirm your password"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            trailingAction={
+              <button
+                type="button"
+                aria-label={
+                  showConfirmPassword
+                    ? "Hide confirm password"
+                    : "Show confirm password"
+                }
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                className="w-8 h-8 rounded-pill flex items-center justify-center text-muted hover:text-ink hover:bg-glass transition-colors cursor-pointer sense-focus-ring"
               >
-                <HiOutlineMail className="w-4 h-4 text-gray-400" />
-                Email Address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white placeholder-gray-400 text-gray-900"
-                placeholder="Enter your email"
-                value={formData.email}
-                onChange={handleChange}
-              />
-            </div>
+                {showConfirmPassword ? (
+                  <LuEyeOff className="w-4 h-4" strokeWidth={1.65} />
+                ) : (
+                  <LuEye className="w-4 h-4" strokeWidth={1.65} />
+                )}
+              </button>
+            }
+          />
 
-            {/* Password */}
-            <div>
-              <label
-                htmlFor="password"
-                className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 mb-2"
-              >
-                <HiOutlineLockClosed className="w-4 h-4 text-gray-400" />
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  className="w-full px-4 py-2.5 pr-12 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white placeholder-gray-400 text-gray-900"
-                  placeholder="Create a password"
-                  value={formData.password}
-                  onChange={handleChange}
-                />
-                <button
-                  type="button"
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? (
-                    <HiOutlineEyeOff className="w-5 h-5" />
-                  ) : (
-                    <HiOutlineEye className="w-5 h-5" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Confirm Password */}
-            <div>
-              <label
-                htmlFor="confirmPassword"
-                className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 mb-2"
-              >
-                <HiOutlineLockClosed className="w-4 h-4 text-gray-400" />
-                Confirm Password
-              </label>
-              <div className="relative">
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type={showConfirmPassword ? "text" : "password"}
-                  required
-                  className="w-full px-4 py-2.5 pr-12 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white placeholder-gray-400 text-gray-900"
-                  placeholder="Confirm your password"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                />
-                <button
-                  type="button"
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                >
-                  {showConfirmPassword ? (
-                    <HiOutlineEyeOff className="w-5 h-5" />
-                  ) : (
-                    <HiOutlineEye className="w-5 h-5" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Error */}
-            {error && (
-              <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-red-600 text-sm font-medium text-center">
-                {error}
-              </div>
-            )}
-
-            {/* Submit */}
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={`w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold shadow-md hover:shadow-lg hover:from-purple-700 hover:to-blue-700 transition-all duration-200 text-sm flex items-center justify-center gap-2 ${
-                isLoading ? "opacity-70 cursor-not-allowed" : ""
-              }`}
+          {error && (
+            <div
+              role="alert"
+              className="rounded-tile border border-[var(--error-border)] bg-[var(--error-bg)] px-4 py-3 text-error-text text-[12px] font-medium text-center"
             >
-              {isLoading ? (
-                <>
-                  <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin"></div>
-                  Creating Account...
-                </>
-              ) : (
-                "Create Account"
-              )}
-            </button>
-          </form>
-        </div>
-      </div>
+              {error}
+            </div>
+          )}
+
+          <Button
+            type="submit"
+            variant="accent"
+            size="lg"
+            loading={isLoading}
+            className="w-full"
+          >
+            {isLoading ? "Creating Account..." : "Create Account"}
+          </Button>
+        </form>
+      </GlassCard>
     </div>
   );
 }

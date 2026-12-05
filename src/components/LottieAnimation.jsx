@@ -5,7 +5,6 @@ export default function LottieAnimation() {
   const [animationData, setAnimationData] = useState(null);
 
   useEffect(() => {
-    // Load the animation JSON file
     fetch("/smartspend.json")
       .then((response) => response.json())
       .then((data) => {
@@ -15,17 +14,17 @@ export default function LottieAnimation() {
   }, []);
 
   if (!animationData) {
-    return null; // or a loading spinner
+    return null;
   }
 
   return (
-    <div>
+    <div className="w-full flex items-center justify-center">
       <Lottie
         animationData={animationData}
         loop={true}
         autoplay={true}
-        initialSegment={[0,500]}
-        style={{ width: "100%"}}
+        initialSegment={[0, 500]}
+        className="w-full"
       />
     </div>
   );

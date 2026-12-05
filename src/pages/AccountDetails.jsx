@@ -1,27 +1,35 @@
-import { useParams } from "react-router-dom";
-import {
-  HiArrowLeft,
-  HiPlus,
-  HiRefresh,
-  HiSparkles,
-  HiOutlineCurrencyRupee,
-  HiOutlineUsers,
-  HiOutlineDocumentText,
-  HiOutlineShieldCheck,
-} from "react-icons/hi";
-import { HiBellAlert } from "react-icons/hi2";
-import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+  LuArrowLeft,
+  LuBellRing,
+  LuFileText,
+  LuIndianRupee,
+  LuPlus,
+  LuShieldCheck,
+  LuSparkles,
+  LuTrash2,
+  LuUsers,
+} from "react-icons/lu";
 import AddTransactionPopup from "../components/AddTransactionPopup";
 import axiosInstance from "../functions/axiosInstance";
 import TransactionsHistory from "../components/TransactionsHistory";
-import { useNavigate } from "react-router-dom";
 import AccountPaidSpend from "../components/AccountPaidSpend";
 import useUserStore from "../store/useUserStore";
 import useAccountStore from "../store/useAccountStore";
 import { toast } from "react-toastify";
 import ReportViewer from "../components/ReportViewer";
 import SetMonthlyLimitPopup from "../components/SetMonthlyLimitPopup";
+import {
+  Avatar,
+  Badge,
+  Button,
+  GlassCard,
+  Modal,
+  Orb,
+  OrbLoader,
+  ProgressBar,
+} from "../components/ui";
 
 const AccountDetails = () => {
   const [account, setAccount] = useState({});
@@ -118,12 +126,8 @@ const AccountDetails = () => {
       try {
         const { data } = await axiosInstance.post(
           `${backendUrl}/auth/v1/usernames`,
-          {
-            userIds,
-          },
-          {
-            withCredentials: true,
-          },
+          { userIds },
+          { withCredentials: true },
         );
         setMembers([...data]);
       } catch (err) {
@@ -133,29 +137,32 @@ const AccountDetails = () => {
     [backendUrl],
   );
 
-  const fetchUserPaidSpend = useCallback(async (accountId, currentMembers, month) => {
-    try {
-      setPaidSpendLoading(true);
-      const params = { accountId: accountId };
-      if (month) {
-        params.month = month;
+  const fetchUserPaidSpend = useCallback(
+    async (accountId, currentMembers, month) => {
+      try {
+        setPaidSpendLoading(true);
+        const params = { accountId: accountId };
+        if (month) {
+          params.month = month;
+        }
+        const { data } = await axiosInstance.post(
+          `${backendUrl}/payment/paidspend`,
+          { accountMembers: currentMembers },
+          {
+            params,
+            headers: { "Content-Type": "application/json" },
+            withCredentials: true,
+          },
+        );
+        setPaidSpendSummery(data);
+      } catch (err) {
+        console.error("Failed to fetch user paid-spend data:", err);
+      } finally {
+        setPaidSpendLoading(false);
       }
-      const { data } = await axiosInstance.post(
-        `${backendUrl}/payment/paidspend`,
-        { accountMembers: currentMembers },
-        {
-          params,
-          headers: { "Content-Type": "application/json" },
-          withCredentials: true,
-        },
-      );
-      setPaidSpendSummery(data);
-    } catch (err) {
-      console.error("Failed to fetch user paid-spend data:", err);
-    } finally {
-      setPaidSpendLoading(false);
-    }
-  }, [backendUrl]);
+    },
+    [backendUrl],
+  );
 
   const fetchAccountDetails = useCallback(async () => {
     try {
@@ -163,12 +170,8 @@ const AccountDetails = () => {
       setIsFetching(true);
       const { data } = await axiosInstance.post(
         `${backendUrl}/account/details`,
-        {
-          acId,
-        },
-        {
-          withCredentials: true,
-        },
+        { acId },
+        { withCredentials: true },
       );
       if (!data || !data?._id) {
         navigate("/my-accounts");
@@ -203,12 +206,21 @@ const AccountDetails = () => {
   }, [fetchAccountDetails]);
 
   useEffect(() => {
-    if (account?._id && account.accountType === "shared" && members.length > 0) {
+    if (
+      account?._id &&
+      account.accountType === "shared" &&
+      members.length > 0
+    ) {
       fetchUserPaidSpend(account._id, members, selectedMonthData.monthKey);
     }
-  }, [account?._id, account?.accountType, members, selectedMonthData.monthKey, fetchUserPaidSpend]);
+  }, [
+    account?._id,
+    account?.accountType,
+    members,
+    selectedMonthData.monthKey,
+    fetchUserPaidSpend,
+  ]);
 
-  // Clear Transactions handler
   const handleClearTransactions = async () => {
     if (!window.confirm("Are you sure you want to clear all transactions?"))
       return;
@@ -244,9 +256,7 @@ const AccountDetails = () => {
       const { data } = await axiosInstance.get(
         `${backendUrl}/account/reminder`,
         {
-          params: {
-            accountId: account?._id,
-          },
+          params: { accountId: account?._id },
         },
       );
       if (data?.msg) {
@@ -274,12 +284,8 @@ const AccountDetails = () => {
     try {
       const { data } = await axiosInstance.post(
         `${backendUrl}/userAccount/accountsummery`,
-        {
-          accountId: account?._id,
-        },
-        {
-          withCredentials: true,
-        },
+        { accountId: account?._id },
+        { withCredentials: true },
       );
       if (data && data.summary) {
         setAiSummary(data.summary);
@@ -300,414 +306,290 @@ const AccountDetails = () => {
   };
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 py-8 px-4 pb-24 overflow-hidden">
-      {/* Animated background elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-purple-300/40 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-blue-300/40 rounded-full blur-3xl animate-pulse delay-1000"></div>
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-blue-200/20 to-purple-200/20 rounded-full blur-3xl"></div>
-        {/* Floating particles */}
-        <div className="absolute top-20 left-1/4 w-2 h-2 bg-blue-400/60 rounded-full animate-bounce delay-100"></div>
-        <div className="absolute top-40 right-1/3 w-3 h-3 bg-purple-400/60 rounded-full animate-bounce delay-300"></div>
-        <div className="absolute bottom-40 left-1/3 w-2 h-2 bg-pink-400/60 rounded-full animate-bounce delay-500"></div>
+    <div className="space-y-[var(--gap)] pb-8">
+      {/* Top Navigation & Account Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button
+          variant="secondary"
+          size="sm"
+          to="/my-accounts"
+          leadingIcon={LuArrowLeft}
+        >
+          Back to Accounts
+        </Button>
       </div>
 
-      <div className="max-w-5xl mx-auto relative z-10">
-        {/* Header Section */}
-        <div className="mb-8">
-          <Link
-            to="/my-accounts"
-            className="inline-flex items-center gap-2 text-gray-600 hover:text-blue-600 mb-6 transition-all duration-200 group"
-          >
-            <div className="p-2 rounded-xl bg-white shadow-md group-hover:bg-blue-50 group-hover:shadow-lg transition-all duration-200">
-              <HiArrowLeft className="w-5 h-5" />
-            </div>
-            <span className="font-medium">Back to Accounts</span>
-          </Link>
-
-          <div className="flex items-center gap-4 mb-6">
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl blur-lg opacity-40 animate-pulse"></div>
-              <div className="relative bg-gradient-to-r from-blue-500 to-purple-500 p-3 rounded-2xl shadow-lg">
-                <HiOutlineDocumentText className="text-2xl text-white" />
+      <GlassCard
+        dotTexture
+        padding="lg"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sense-stagger"
+        style={{ "--stagger-index": 0 }}
+      >
+        <div className="flex items-center gap-4 min-w-0">
+          <Orb size="md" />
+          <div className="min-w-0">
+            <h1 className="text-[24px] sm:text-[28px] font-semibold text-ink tracking-tight truncate">
+              {!isFetching ? account?.accountName : "Loading..."}
+            </h1>
+            {account?.accountType && (
+              <div className="mt-1.5">
+                <Badge
+                  variant={account.accountType === "personal" ? "mint" : "peach"}
+                  icon={LuSparkles}
+                >
+                  {account.accountType === "personal" ? "Personal" : "Shared"}
+                </Badge>
               </div>
+            )}
+          </div>
+        </div>
+
+        <Button
+          variant="accent"
+          leadingIcon={LuPlus}
+          onClick={() => setIsAddTransactionOpen(true)}
+          className="shrink-0"
+        >
+          Add Transaction
+        </Button>
+      </GlassCard>
+
+      {/* Bento Stats Grid */}
+      <div
+        className={`sense-bento-grid grid-cols-1 sm:grid-cols-2 ${
+          account.accountType === "personal" ? "xl:grid-cols-4" : "xl:grid-cols-3"
+        }`}
+      >
+        <GlassCard
+          hover
+          className="flex flex-col justify-between gap-4 sense-stagger"
+          style={{ "--stagger-index": 1 }}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[12px] font-medium text-muted">Total Spend</p>
+              <p className="text-[11px] font-medium text-secondary mt-0.5">
+                {selectedMonthData.monthName}
+              </p>
+            </div>
+            <Avatar size="sm" tone="mint">
+              <LuIndianRupee className="w-4 h-4 text-ink" strokeWidth={1.65} />
+            </Avatar>
+          </div>
+          <p className="text-[26px] font-semibold text-ink tracking-tight">
+            ₹{!isFetching ? displayedSpend.toLocaleString("en-IN") : "-"}
+          </p>
+        </GlassCard>
+
+        <GlassCard
+          hover
+          className="flex flex-col justify-between gap-4 sense-stagger"
+          style={{ "--stagger-index": 2 }}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[12px] font-medium text-muted">Members</p>
+            <Avatar size="sm" tone="sky">
+              <LuUsers className="w-4 h-4 text-ink" strokeWidth={1.65} />
+            </Avatar>
+          </div>
+          <p className="text-[26px] font-semibold text-ink tracking-tight">
+            {!isFetching ? account.accountMembers?.length : "-"}
+          </p>
+        </GlassCard>
+
+        {account.accountType === "personal" && (
+          <GlassCard
+            hover
+            className="flex flex-col justify-between gap-3 sense-stagger"
+            style={{ "--stagger-index": 3 }}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[12px] font-medium text-muted">
+                  Monthly Limit
+                </p>
+                <p className="text-[11px] font-medium text-secondary mt-0.5">
+                  {selectedMonthData.monthName}
+                </p>
+              </div>
+              <Avatar size="sm" tone="peach">
+                <LuShieldCheck className="w-4 h-4 text-ink" strokeWidth={1.65} />
+              </Avatar>
             </div>
             <div>
-              <h1 className="text-3xl sm:text-4xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent tracking-tight">
-                {!isFetching ? account?.accountName : "Loading..."}
-              </h1>
-              {account?.accountType && (
-                <span
-                  className={`inline-flex items-center gap-1.5 mt-1 px-3 py-1 rounded-full text-xs font-bold shadow-md ${
-                    account.accountType === "personal"
-                      ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white"
-                      : "bg-gradient-to-r from-amber-500 to-orange-500 text-white"
-                  }`}
-                >
-                  <HiSparkles className="w-3 h-3" />
-                  {account.accountType === "personal" ? "Personal" : "Shared"}
-                </span>
+              <p className="text-[26px] font-semibold text-ink tracking-tight mb-2">
+                ₹{!isFetching ? currentMonthlyLimit.toLocaleString("en-IN") : "-"}
+              </p>
+              {!isFetching && (
+                <ProgressBar
+                  value={displayedSpend}
+                  max={currentMonthlyLimit}
+                  label="Used"
+                  showPercent
+                />
               )}
             </div>
-          </div>
-
-          {/* Stats Cards */}
-          <div
-            className={`grid grid-cols-1 gap-4 ${
-              account.accountType === "personal"
-                ? "md:grid-cols-4"
-                : "md:grid-cols-3"
-            }`}
-          >
-            <div className="group relative rounded-2xl transition-all duration-300 hover:-translate-y-1 h-full">
-              <div className="absolute -inset-0.5 bg-gradient-to-r from-green-400 to-emerald-400 rounded-2xl blur opacity-0 group-hover:opacity-40 transition-all duration-500"></div>
-              <div className="relative bg-white rounded-2xl border border-gray-200 shadow-lg p-5 h-full flex flex-col">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 rounded-xl bg-green-50">
-                    <HiOutlineCurrencyRupee className="w-6 h-6 text-green-500" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-500">
-                      Total Spend
-                    </p>
-                    <p className="text-xs text-green-600 font-semibold">
-                      {selectedMonthData.monthName}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex-1 flex items-end">
-                  <p className="text-3xl font-bold text-gray-800">
-                    ₹
-                    {!isFetching ? displayedSpend.toLocaleString("en-IN") : "-"}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="group relative rounded-2xl transition-all duration-300 hover:-translate-y-1 h-full">
-              <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-400 to-indigo-400 rounded-2xl blur opacity-0 group-hover:opacity-40 transition-all duration-500"></div>
-              <div className="relative bg-white rounded-2xl border border-gray-200 shadow-lg p-5 h-full flex flex-col">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 rounded-xl bg-blue-50">
-                    <HiOutlineUsers className="w-6 h-6 text-blue-500" />
-                  </div>
-                  <p className="text-sm font-medium text-gray-500">Members</p>
-                </div>
-                <div className="flex-1 flex items-end">
-                  <p className="text-3xl font-bold text-gray-800">
-                    {!isFetching ? account.accountMembers?.length : "-"}
-                  </p>
-                </div>
-              </div>
-            </div>
-            {account.accountType === "personal" && (
-              <div className="group relative rounded-2xl transition-all duration-300 hover:-translate-y-1 h-full">
-                <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-400 to-orange-400 rounded-2xl blur opacity-0 group-hover:opacity-40 transition-all duration-500"></div>
-                <div className="relative bg-white rounded-2xl border border-gray-200 shadow-lg p-5 h-full flex flex-col">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="p-2 rounded-xl bg-amber-50">
-                      <HiOutlineShieldCheck className="w-6 h-6 text-amber-500" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-500">
-                        Monthly Limit
-                      </p>
-                      <p className="text-xs text-amber-600 font-semibold">
-                        {selectedMonthData.monthName}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex-1 flex flex-col justify-end">
-                    <p className="text-3xl font-bold text-gray-800">
-                      ₹
-                      {!isFetching
-                        ? currentMonthlyLimit.toLocaleString("en-IN")
-                        : "-"}
-                    </p>
-                    {!isFetching && (
-                      <div className="mt-3">
-                        <div className="flex items-center justify-between text-xs font-medium mb-1.5">
-                          <span className="text-gray-500">Used</span>
-                          <span className="text-sm font-bold text-gray-600">
-                            {currentMonthlyLimit > 0
-                              ? Math.round(
-                                  Math.min(
-                                    (displayedSpend / currentMonthlyLimit) * 100,
-                                    100,
-                                  ),
-                                )
-                              : 0}%
-                          </span>
-                        </div>
-                        <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              (displayedSpend / currentMonthlyLimit) * 100 > 80
-                                ? "bg-gradient-to-r from-red-400 to-red-500"
-                                : "bg-gradient-to-r from-amber-400 to-orange-400"
-                            }`}
-                            style={{
-                              width: `${Math.min(
-                                (displayedSpend / currentMonthlyLimit) * 100,
-                                100,
-                              )}%`,
-                            }}
-                          ></div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-            <div className="group relative rounded-2xl transition-all duration-300 hover:-translate-y-1 h-full">
-              <div className="absolute -inset-0.5 bg-gradient-to-r from-purple-400 to-pink-400 rounded-2xl blur opacity-0 group-hover:opacity-40 transition-all duration-500"></div>
-              <div className="relative bg-white rounded-2xl border border-gray-200 shadow-lg p-5 h-full flex flex-col">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 rounded-xl bg-purple-50">
-                    <HiOutlineDocumentText className="w-6 h-6 text-purple-500" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-500">
-                      Total Transactions
-                    </p>
-                    <p className="text-xs text-purple-600 font-semibold">
-                      {selectedMonthData.monthName}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex-1 flex items-end">
-                  <p className="text-3xl font-bold text-gray-800">
-                    {!isFetching ? displayedTransactions : "-"}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {account.accountType === "shared" && (
-          <AccountPaidSpend
-            accountMembers={members}
-            paidSpendLoading={paidSpendLoading}
-            paidSpendSummery={paidSpendSummery}
-          />
+          </GlassCard>
         )}
 
-        {/* Action Buttons Row */}
-        <div className="mb-6 bg-white rounded-2xl border border-gray-200 shadow-lg p-6">
-          <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-            <div className="w-1.5 h-6 bg-gradient-to-b from-blue-500 to-purple-500 rounded-full"></div>
-            Quick Actions
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Add Transaction Button */}
-            <button
-              onClick={() => setIsAddTransactionOpen(true)}
-              className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold bg-blue-50 text-blue-600 border border-blue-200 hover:bg-blue-100 hover:border-blue-300 transition-all duration-200 active:scale-95"
-            >
-              <HiPlus className="w-5 h-5" />
-              <span>Add Transaction</span>
-            </button>
-
-            {/* Clear Transactions Button */}
-            {account.accountHolder === user?._id && (
-              <button
-                onClick={handleClearTransactions}
-                disabled={account.totalTransaction === 0 || loading}
-                className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 hover:border-red-300 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                  />
-                </svg>
-                <span>Clear Transactions</span>
-              </button>
-            )}
-
-            {/* AI Summarizer Button */}
-            <button
-              onClick={handleAISummarizer}
-              disabled={isFetching}
-              className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold bg-teal-50 text-teal-600 border border-teal-200 hover:bg-teal-100 hover:border-teal-300 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <HiSparkles className="w-5 h-5" />
-              <span>AI Summarizer</span>
-            </button>
-
-            {/* Set Monthly Limit for Personal Accounts OR Send Reminder for Shared Accounts */}
-            {account.accountType === "personal" ? (
-              <button
-                onClick={() => setIsSetLimitOpen(true)}
-                disabled={isFetching}
-                className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold bg-amber-50 text-amber-600 border border-amber-200 hover:bg-amber-100 hover:border-amber-300 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <HiOutlineShieldCheck className="w-5 h-5" />
-                <span>Set Monthly Limit</span>
-              </button>
-            ) : (
-              <button
-                onClick={handleRemindGroup}
-                disabled={
-                  !account ||
-                  account?.totalTransaction == 0 ||
-                  reminderTimeout !== 0
-                }
-                className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold bg-yellow-50 text-yellow-600 border border-yellow-200 hover:bg-yellow-100 hover:border-yellow-300 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <HiBellAlert className="w-5 h-5" />
-                <span>
-                  {reminderTimeout == 0 ? "Send Reminder" : "Under Cooldown..."}
-                </span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Transaction Section */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden">
-          <div className="p-6 border-b border-gray-100">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-1.5 h-6 bg-gradient-to-b from-blue-500 to-purple-500 rounded-full"></div>
-                <h2 className="text-xl font-bold text-gray-800">
-                  Transaction History
-                </h2>
-                <button
-                  onClick={() => window.dispatchEvent(paymentEvent)}
-                  className="ml-2 p-2 rounded-xl bg-gray-100 hover:bg-blue-50 text-blue-500 hover:text-blue-600 transition-all duration-200"
-                  title="Refresh Transactions"
-                >
-                  <HiRefresh className="w-5 h-5" />
-                </button>
-              </div>
+        <GlassCard
+          hover
+          className="flex flex-col justify-between gap-4 sense-stagger"
+          style={{ "--stagger-index": 4 }}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[12px] font-medium text-muted">
+                Total Transactions
+              </p>
+              <p className="text-[11px] font-medium text-secondary mt-0.5">
+                {selectedMonthData.monthName}
+              </p>
             </div>
-            <TransactionsHistory
-              accountId={account?._id}
-              accountType={account.accountType}
-              accountMembers={members}
-              paymentEvent={paymentEvent}
-              onMonthChange={handleMonthChange}
-            />
+            <Avatar size="sm" tone="lavender">
+              <LuFileText className="w-4 h-4 text-ink" strokeWidth={1.65} />
+            </Avatar>
           </div>
-        </div>
+          <p className="text-[26px] font-semibold text-ink tracking-tight">
+            {!isFetching ? displayedTransactions : "-"}
+          </p>
+        </GlassCard>
       </div>
 
-      {/* AI Summary Popup */}
-      {showSummaryPopup && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col border border-gray-200">
-            {/* Header */}
-            <div className="relative overflow-hidden p-6 bg-gradient-to-r from-purple-500 to-pink-500 shrink-0">
-              <div className="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full blur-3xl"></div>
-              <div className="relative flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-white/20">
-                    <HiSparkles className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold text-white">
-                      AI Account Summary
-                    </h2>
-                    <p className="text-purple-100 text-sm">
-                      Powered by AI analysis
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={closeSummaryPopup}
-                  className="p-2 rounded-xl bg-white/20 text-white hover:bg-white/30 transition-all"
-                >
-                  <svg
-                    className="w-6 h-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            {/* Content */}
-            <div className="flex-1 min-h-0 overflow-y-auto p-6">
-              {isAISummaryLoading ? (
-                <div className="flex flex-col items-center justify-center py-16">
-                  <div className="relative">
-                    <div className="w-20 h-20 rounded-full bg-gradient-to-r from-purple-100 to-pink-100 animate-pulse"></div>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="w-14 h-14 rounded-full border-4 border-purple-200 border-t-purple-500 animate-spin"></div>
-                    </div>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <HiSparkles className="w-6 h-6 text-purple-500 animate-pulse" />
-                    </div>
-                  </div>
-                  <div className="mt-6 text-center">
-                    <h3 className="text-lg font-bold text-gray-800 mb-2">
-                      AI is analyzing your account...
-                    </h3>
-                    <p className="text-gray-500">
-                      Generating intelligent insights from your transaction data
-                    </p>
-                  </div>
-                  <div className="mt-4 flex space-x-1.5">
-                    <div className="w-2.5 h-2.5 bg-purple-400 rounded-full animate-bounce"></div>
-                    <div
-                      className="w-2.5 h-2.5 bg-purple-400 rounded-full animate-bounce"
-                      style={{ animationDelay: "0.1s" }}
-                    ></div>
-                    <div
-                      className="w-2.5 h-2.5 bg-purple-400 rounded-full animate-bounce"
-                      style={{ animationDelay: "0.2s" }}
-                    ></div>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl p-5 border border-purple-100">
-                    <h3 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
-                      <span className="text-lg">📊</span> Account Insights
-                    </h3>
-                    <ReportViewer text={aiSummary} />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Footer */}
-            <div className="border-t border-gray-200 p-4 bg-gray-50 shrink-0">
-              <div className="flex gap-3">
-                <button
-                  onClick={closeSummaryPopup}
-                  className="flex-1 px-6 py-3 bg-gray-200 text-gray-700 rounded-xl hover:bg-gray-300 transition-all duration-200 font-semibold"
-                >
-                  Close
-                </button>
-                <button
-                  onClick={closeSummaryPopup}
-                  className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl hover:from-purple-600 hover:to-pink-600 transition-all duration-200 font-semibold shadow-lg shadow-purple-500/25"
-                >
-                  Got It
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* Paid / Spend Summary for Shared Accounts */}
+      {account.accountType === "shared" && (
+        <AccountPaidSpend
+          accountMembers={members}
+          paidSpendLoading={paidSpendLoading}
+          paidSpendSummery={paidSpendSummery}
+        />
       )}
+
+      {/* Quick Actions Bento Panel */}
+      <GlassCard padding="md">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-[15px] font-semibold text-ink">Quick Actions</h2>
+          <Badge variant="accent" icon={LuSparkles}>
+            Account Tools
+          </Badge>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <Button
+            variant="primary"
+            leadingIcon={LuPlus}
+            onClick={() => setIsAddTransactionOpen(true)}
+            className="w-full"
+          >
+            Add Transaction
+          </Button>
+
+          {account.accountHolder === user?._id && (
+            <Button
+              variant="danger"
+              leadingIcon={LuTrash2}
+              onClick={handleClearTransactions}
+              disabled={account.totalTransaction === 0 || loading}
+              loading={loading}
+              className="w-full"
+            >
+              Clear Transactions
+            </Button>
+          )}
+
+          <Button
+            variant="secondary"
+            leadingIcon={LuSparkles}
+            onClick={handleAISummarizer}
+            disabled={isFetching}
+            className="w-full"
+          >
+            AI Summarizer
+          </Button>
+
+          {account.accountType === "personal" ? (
+            <Button
+              variant="secondary"
+              leadingIcon={LuShieldCheck}
+              onClick={() => setIsSetLimitOpen(true)}
+              disabled={isFetching}
+              className="w-full"
+            >
+              Set Monthly Limit
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              leadingIcon={LuBellRing}
+              onClick={handleRemindGroup}
+              disabled={
+                !account ||
+                account?.totalTransaction == 0 ||
+                reminderTimeout !== 0
+              }
+              className="w-full"
+            >
+              {reminderTimeout == 0 ? "Send Reminder" : "Under Cooldown..."}
+            </Button>
+          )}
+        </div>
+      </GlassCard>
+
+      {/* Transactions Section */}
+      <TransactionsHistory
+        accountId={account?._id}
+        accountType={account.accountType}
+        accountMembers={members}
+        paymentEvent={paymentEvent}
+        onMonthChange={handleMonthChange}
+        onRefresh={() => window.dispatchEvent(paymentEvent)}
+      />
+
+      {/* AI Summary Modal */}
+      <Modal
+        isOpen={showSummaryPopup}
+        onClose={closeSummaryPopup}
+        title="AI Account Summary"
+        subtitle="Powered by AI analysis"
+        icon={<Orb size="md" />}
+        maxWidth="2xl"
+        footer={
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button
+              variant="secondary"
+              onClick={closeSummaryPopup}
+              className="flex-1"
+            >
+              Close
+            </Button>
+            <Button
+              variant="accent"
+              onClick={closeSummaryPopup}
+              className="flex-1"
+            >
+              Got It
+            </Button>
+          </div>
+        }
+      >
+        {isAISummaryLoading ? (
+          <OrbLoader
+            size="lg"
+            label="AI is analyzing your account..."
+            sublabel="Generating intelligent insights from your transaction data"
+          />
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2.5">
+              <Orb size="sm" />
+              <h3 className="text-[14px] font-semibold text-ink">
+                Account Insights
+              </h3>
+            </div>
+            <ReportViewer text={aiSummary} />
+          </div>
+        )}
+      </Modal>
 
       <AddTransactionPopup
         isOpen={isAddTransactionOpen}

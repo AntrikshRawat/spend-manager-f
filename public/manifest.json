@@ -46,8 +46,8 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#4f46e5",
+  "background_color": "#e5e5e6",
+  "theme_color": "#f26b3a",
   "orientation": "portrait-primary",
   "scope": "/",
   "shortcuts": [

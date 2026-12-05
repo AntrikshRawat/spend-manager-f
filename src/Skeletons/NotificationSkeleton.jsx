@@ -1,13 +1,15 @@
+import { GlassCard, Skeleton } from "../components/ui";
+
 export const NotificationSkeleton = () => (
-  <div className="bg-gray-50 rounded-xl p-5 animate-pulse space-y-3">
+  <GlassCard variant="weak" padding="sm" className="space-y-3">
     <div className="flex items-center gap-3">
-      <div className="w-10 h-10 bg-gray-200 rounded-full shrink-0"></div>
+      <Skeleton className="w-10 h-10 shrink-0" rounded="pill" />
       <div className="flex-1 space-y-2">
-        <div className="h-4 bg-gray-200 rounded w-32"></div>
-        <div className="h-3 bg-gray-200 rounded w-20"></div>
+        <Skeleton className="h-3.5 w-32" rounded="pill" />
+        <Skeleton className="h-3 w-20" rounded="pill" />
       </div>
-      <div className="h-3 bg-gray-200 rounded w-24"></div>
+      <Skeleton className="h-3 w-20" rounded="pill" />
     </div>
-    <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-  </div>
+    <Skeleton className="h-3.5 w-3/4" rounded="pill" />
+  </GlassCard>
 );
