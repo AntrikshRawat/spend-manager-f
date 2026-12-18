@@ -1,5 +1,10 @@
 import { useId } from "react";
 import { LuChevronDown, LuSearch, LuX } from "react-icons/lu";
+import {
+  blockNonWholeNumberKey,
+  blockNonWholeNumberPaste,
+  sanitizeWholeNumber,
+} from "../../functions/numberInput";
 
 function FieldLabel({ htmlFor, icon: Icon, children }) {
   if (!children) return null;
@@ -48,10 +53,48 @@ export function Input({
   disabled = false,
   className = "",
   inputClassName = "",
+  onKeyDown,
+  onPaste,
+  onChange,
   ...props
 }) {
   const autoId = useId();
   const fieldId = id || autoId;
+
+  const isNumberInput = props.type === "number";
+  const resolvedMin = isNumberInput
+    ? props.min !== undefined && Number(props.min) >= 0
+      ? props.min
+      : "0"
+    : props.min;
+
+  const handleKeyDown = (e) => {
+    if (isNumberInput) {
+      blockNonWholeNumberKey(e);
+    }
+    if (!e.defaultPrevented) {
+      onKeyDown?.(e);
+    }
+  };
+
+  const handlePaste = (e) => {
+    if (isNumberInput) {
+      blockNonWholeNumberPaste(e);
+    }
+    if (!e.defaultPrevented) {
+      onPaste?.(e);
+    }
+  };
+
+  const handleChange = (e) => {
+    if (isNumberInput) {
+      const sanitized = sanitizeWholeNumber(e.target.value);
+      if (e.target.value !== sanitized) {
+        e.target.value = sanitized;
+      }
+    }
+    onChange?.(e);
+  };
 
   const hasLeading = Boolean(LeadingIcon || leadingText);
   const hasTrailing = Boolean(TrailingIcon || trailingAction);
@@ -87,6 +130,13 @@ export function Input({
               : "hover:bg-glass"
           } ${inputClassName}`.trim()}
           {...props}
+          min={resolvedMin}
+          step={isNumberInput ? "1" : props.step}
+          inputMode={isNumberInput ? (props.inputMode ?? "numeric") : props.inputMode}
+          pattern={isNumberInput ? (props.pattern ?? "[0-9]*") : props.pattern}
+          onKeyDown={handleKeyDown}
+          onPaste={handlePaste}
+          onChange={handleChange}
         />
         {trailingAction ? (
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">

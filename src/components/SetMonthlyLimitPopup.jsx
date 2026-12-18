@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { LuCalendar, LuIndianRupee } from "react-icons/lu";
 import { toast } from "react-toastify";
+import { sanitizeWholeNumber } from "../functions/numberInput";
 import useAccountStore from "../store/useAccountStore";
 import { Button, Chip, Input, Modal, Orb, Select } from "./ui";
 
@@ -64,7 +65,14 @@ const SetMonthlyLimitPopup = ({
         monthlyLimits?.[accountId]?.[activeOption.name] ??
         monthlyLimits?.[accountId]?.[activeOption.key] ??
         initialLimit;
-      setLimitValue(String(stored && Number(stored) >= 1000 ? stored : 10000));
+      const numStored = Number(stored);
+      setLimitValue(
+        String(
+          Number.isFinite(numStored) && numStored >= 1000
+            ? Math.round(numStored)
+            : 10000,
+        ),
+      );
     }
   }, [isOpen, accountId, selectedMonthKey]);
 
@@ -73,8 +81,10 @@ const SetMonthlyLimitPopup = ({
   const handleSubmit = (e) => {
     e.preventDefault();
     const num = Number(limitValue);
-    if (!limitValue || isNaN(num) || num < 1000) {
-      toast.error("Please enter a valid monthly limit of at least ₹1,000");
+    if (!limitValue || !Number.isInteger(num) || num < 1000) {
+      toast.error(
+        "Please enter a valid whole number monthly limit of at least ₹1,000",
+      );
       return;
     }
 
@@ -112,9 +122,9 @@ const SetMonthlyLimitPopup = ({
           leadingText="₹"
           type="number"
           min="1000"
-          step="any"
+          step="1"
           value={limitValue}
-          onChange={(e) => setLimitValue(e.target.value)}
+          onChange={(e) => setLimitValue(sanitizeWholeNumber(e.target.value))}
           placeholder="10000"
           helperText="Minimum limit is ₹1,000"
           required

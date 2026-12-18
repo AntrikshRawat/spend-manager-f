@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import debounce from "../functions/debounce";
 import axiosInstance from "../functions/axiosInstance";
 import useUserStore from "../store/useUserStore";
+import useAccountStore from "../store/useAccountStore";
 import { toast } from "react-toastify";
 import {
   Avatar,
@@ -18,7 +19,12 @@ import {
   TabGroup,
 } from "../components/ui";
 
-const createAccount = async (accountName, members, accountType) => {
+const createAccount = async (
+  accountName,
+  members,
+  accountType,
+  memberNames = [],
+) => {
   try {
     const { data } = await axiosInstance.post(
       `${import.meta.env.VITE_BACKEND_URL}/account/create`,
@@ -34,13 +40,26 @@ const createAccount = async (accountName, members, accountType) => {
         withCredentials: true,
       },
     );
+    const createdId =
+      data?.account?._id ||
+      data?.newAccount?._id ||
+      data?.accountId ||
+      data?._id;
+    if (createdId && memberNames.length > 0) {
+      useAccountStore
+        .getState()
+        .initAccountMemberOwes(createdId, memberNames);
+    }
+    await useAccountStore.getState().fetchAndUpdateAccounts();
     toast.success(data?.message);
+    return true;
   } catch (err) {
     toast.error(
-      err.response.data?.message?.[0]?.msg ||
-        err.response.data?.message ||
+      err.response?.data?.message?.[0]?.msg ||
+        err.response?.data?.message ||
         "Failed to create account.",
     );
+    return false;
   }
 };
 
@@ -124,6 +143,13 @@ export default function CreateAccount() {
       return;
     }
 
+    const allMemberNames =
+      accountType === "shared"
+        ? [user?.userName, ...members.map((member) => member.userName)].filter(
+            Boolean,
+          )
+        : [user?.userName].filter(Boolean);
+
     if (accountType === "shared") {
       if (members.length === 0) {
         setError("Please select at least one member.");
@@ -137,14 +163,15 @@ export default function CreateAccount() {
       setError("");
       setCreateLoading(true);
       try {
-        await createAccount(
+        const created = await createAccount(
           accountName,
           extractMemberIds(members),
           accountType,
+          allMemberNames,
         );
-        navigate("/my-accounts");
+        if (created) navigate("/my-accounts");
       } catch (err) {
-        toast.error(err.message[0].msg || err.message);
+        toast.error(err?.message?.[0]?.msg || err?.message || "Failed to create account.");
       } finally {
         setCreateLoading(false);
       }
@@ -152,10 +179,15 @@ export default function CreateAccount() {
       setError("");
       setCreateLoading(true);
       try {
-        await createAccount(accountName, [], accountType);
-        navigate("/my-accounts");
+        const created = await createAccount(
+          accountName,
+          [],
+          accountType,
+          allMemberNames,
+        );
+        if (created) navigate("/my-accounts");
       } catch (err) {
-        toast.error(err.message[0].msg || err.message);
+        toast.error(err?.message?.[0]?.msg || err?.message || "Failed to create account.");
       } finally {
         setCreateLoading(false);
       }

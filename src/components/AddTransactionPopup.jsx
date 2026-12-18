@@ -7,6 +7,11 @@ import {
 } from "react-icons/lu";
 import useUserStore from "../store/useUserStore";
 import axiosInstance from "../functions/axiosInstance";
+import {
+  blockNonWholeNumberKey,
+  blockNonWholeNumberPaste,
+  sanitizeWholeNumber,
+} from "../functions/numberInput";
 import { toast } from "react-toastify";
 import {
   Avatar,
@@ -61,12 +66,29 @@ const AddTransactionPopup = ({
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    const transactionAmount = Number(formData.amount);
+    if (
+      !formData.amount ||
+      !Number.isInteger(transactionAmount) ||
+      transactionAmount <= 0
+    ) {
+      setError("Please enter a valid whole number amount greater than ₹0.");
+      return;
+    }
+
+    if (transactionAmount > 100000) {
+      setError("Transaction amount cannot exceed ₹1,00,000.");
+      return;
+    }
+
     if (accountType === "shared") {
-      const total = memberAmounts.reduce(
-        (sum, val) => sum + Number(val || 0),
-        0,
-      );
-      const transactionAmount = Number(formData.amount);
+      const parsedMembers = memberAmounts.map((val) => Number(val || 0));
+      if (parsedMembers.some((amt) => !Number.isInteger(amt) || amt < 0)) {
+        setError("Member amounts must be non-negative whole numbers.");
+        return;
+      }
+
+      const total = parsedMembers.reduce((sum, amt) => sum + amt, 0);
 
       if (total !== transactionAmount) {
         setError(
@@ -117,7 +139,9 @@ const AddTransactionPopup = ({
   const handleChange = (e) => {
     let { name, value } = e.target;
     if (name === "amount") {
-      value = value > 100000 ? 100000 : value;
+      const sanitized = sanitizeWholeNumber(value);
+      value =
+        sanitized !== "" && Number(sanitized) > 100000 ? "100000" : sanitized;
     }
     setFormData((prev) => ({
       ...prev,
@@ -156,9 +180,10 @@ const AddTransactionPopup = ({
   };
 
   const handleMemberAmountChange = (idx, value) => {
+    const sanitized = sanitizeWholeNumber(value);
     setMemberAmounts((prev) => {
       const arr = [...prev];
-      arr[idx] = value;
+      arr[idx] = sanitized;
       return arr;
     });
   };
@@ -312,6 +337,9 @@ const AddTransactionPopup = ({
           leadingText="₹"
           type="number"
           name="amount"
+          min="1"
+          max="100000"
+          step="1"
           value={formData.amount}
           onChange={handleChange}
           placeholder="0 - 100,000"
@@ -373,8 +401,12 @@ const AddTransactionPopup = ({
                     <input
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="1"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       value={memberAmounts[idx]}
+                      onKeyDown={blockNonWholeNumberKey}
+                      onPaste={blockNonWholeNumberPaste}
                       onChange={(e) =>
                         handleMemberAmountChange(idx, e.target.value)
                       }

@@ -4,6 +4,7 @@ import {
   LuArrowLeft,
   LuBellRing,
   LuFileText,
+  LuHandCoins,
   LuIndianRupee,
   LuPlus,
   LuShieldCheck,
@@ -12,6 +13,7 @@ import {
   LuUsers,
 } from "react-icons/lu";
 import AddTransactionPopup from "../components/AddTransactionPopup";
+import RepayPopup from "../components/RepayPopup";
 import axiosInstance from "../functions/axiosInstance";
 import TransactionsHistory from "../components/TransactionsHistory";
 import AccountPaidSpend from "../components/AccountPaidSpend";
@@ -36,6 +38,7 @@ const AccountDetails = () => {
   const [members, setMembers] = useState([]);
   let { acId } = useParams();
   const [isAddTransactionOpen, setIsAddTransactionOpen] = useState(false);
+  const [isRepayOpen, setIsRepayOpen] = useState(false);
   const [isSetLimitOpen, setIsSetLimitOpen] = useState(false);
   const paymentEvent = useMemo(() => {
     return new CustomEvent("paymentUpdate");
@@ -45,6 +48,8 @@ const AccountDetails = () => {
   const [isFetching, setIsFetching] = useState(false);
   const user = useUserStore((u) => u.user);
   const monthlyLimits = useAccountStore((s) => s.monthlyLimits);
+  const memberOwes = useAccountStore((s) => s.memberOwes);
+  const memberNetBalances = useAccountStore((s) => s.memberNetBalances);
   const [isAISummaryLoading, setIsAISummaryLoading] = useState(false);
   const [aiSummary, setAiSummary] = useState("");
   const [showSummaryPopup, setShowSummaryPopup] = useState(false);
@@ -121,6 +126,13 @@ const AccountDetails = () => {
       ? selectedMonthData.totalTransactions
       : account.totalTransaction || 0;
 
+  const accountOwes = account?._id ? memberOwes?.[account._id] : undefined;
+
+  const currentUserOwes = useMemo(() => {
+    if (!accountOwes || !user?.userName) return false;
+    return Number(accountOwes[user.userName] ?? 0) > 0;
+  }, [accountOwes, user?.userName]);
+
   const fetchMembersName = useCallback(
     async (userIds) => {
       try {
@@ -192,14 +204,21 @@ const AccountDetails = () => {
     fetchAccountDetails();
   }, [fetchAccountDetails]);
 
+  const localPaymentEventHandler = useCallback(() => {
+    fetchAccountDetails();
+    if (account?._id && account.accountType === "shared" && members.length > 0) {
+      useAccountStore.getState().syncAccountMemberOwes(account._id, members);
+    }
+  }, [fetchAccountDetails, account?._id, account?.accountType, members]);
+
   useEffect(() => {
     window.addEventListener("updateEvent", paymentEventHandler);
-    window.addEventListener("paymentUpdate", paymentEventHandler);
+    window.addEventListener("paymentUpdate", localPaymentEventHandler);
     return () => {
       window.removeEventListener("updateEvent", paymentEventHandler);
-      window.removeEventListener("paymentUpdate", paymentEventHandler);
+      window.removeEventListener("paymentUpdate", localPaymentEventHandler);
     };
-  }, [paymentEvent, fetchAccountDetails, paymentEventHandler]);
+  }, [paymentEventHandler, localPaymentEventHandler]);
 
   useEffect(() => {
     fetchAccountDetails();
@@ -219,6 +238,23 @@ const AccountDetails = () => {
     members,
     selectedMonthData.monthKey,
     fetchUserPaidSpend,
+  ]);
+
+  useEffect(() => {
+    if (
+      account?._id &&
+      account.accountType === "shared" &&
+      members.length > 0 &&
+      (!memberOwes?.[account._id] || !memberNetBalances?.[account._id])
+    ) {
+      useAccountStore.getState().syncAccountMemberOwes(account._id, members);
+    }
+  }, [
+    account?._id,
+    account?.accountType,
+    members,
+    memberOwes,
+    memberNetBalances,
   ]);
 
   const handleClearTransactions = async () => {
@@ -474,15 +510,30 @@ const AccountDetails = () => {
           </Badge>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <Button
-            variant="primary"
-            leadingIcon={LuPlus}
-            onClick={() => setIsAddTransactionOpen(true)}
-            className="w-full"
-          >
-            Add Transaction
-          </Button>
+        <div
+          className={`grid grid-cols-1 sm:grid-cols-2 ${
+            account.accountType === "shared" &&
+            account.accountHolder === user?._id
+              ? "lg:grid-cols-4"
+              : "lg:grid-cols-3"
+          } gap-3`}
+        >
+          {account.accountType === "shared" && (
+            <Button
+              variant="primary"
+              leadingIcon={LuHandCoins}
+              onClick={() => setIsRepayOpen(true)}
+              disabled={
+                isFetching ||
+                !accountOwes ||
+                !currentUserOwes ||
+                !members.some((member) => member !== user?.userName)
+              }
+              className="w-full"
+            >
+              Repay
+            </Button>
+          )}
 
           {account.accountHolder === user?._id && (
             <Button
@@ -604,6 +655,20 @@ const AccountDetails = () => {
           }
         }}
         accountType={account.accountType}
+      />
+
+      <RepayPopup
+        isOpen={isRepayOpen}
+        accountMembers={members}
+        accountId={account?._id}
+        onClose={(value) => {
+          setIsRepayOpen(false);
+          if (value) {
+            toast.success("Repayment recorded successfully.");
+            window.dispatchEvent(paymentEvent);
+            fetchAccountDetails();
+          }
+        }}
       />
 
       <SetMonthlyLimitPopup

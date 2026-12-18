@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import axiosInstance from "../functions/axiosInstance";
 import formatDate from "../functions/formatDate";
 import { useNavigate } from "react-router-dom";
-import { LuArrowLeft, LuBell, LuClock } from "react-icons/lu";
+import { LuArrowLeft, LuArrowUpRight, LuBell, LuClock } from "react-icons/lu";
 import { NotificationSkeleton } from "../Skeletons/NotificationSkeleton";
 import {
   Avatar,
@@ -105,38 +105,58 @@ export default function Notifications() {
         {/* Notifications List */}
         {!loading && !error && notifications.length > 0 && (
           <ul className="divide-y sense-divider">
-            {notifications.map((note, idx) => (
-              <li
-                key={note._id || idx}
-                className="px-6 py-4 hover:bg-glass-weak transition-colors duration-200"
-              >
-                <div className="flex items-start gap-3.5">
-                  <Avatar
-                    name={note.from || "S"}
-                    size="md"
-                    tone="peach"
-                    className="mt-0.5"
-                  />
+            {notifications.map((note, idx) => {
+              const relatedAccountId =
+                typeof note?.relatedAccount === "object"
+                  ? note?.relatedAccount?._id
+                  : note?.relatedAccount;
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                      <span className="text-[12px] font-medium text-secondary">
-                        {note.from || "System"}
-                      </span>
-                      {note.timestamp && (
-                        <span className="flex items-center gap-1 text-[11px] text-muted">
-                          <LuClock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
-                          {formatDate(note.timestamp)}
+              return (
+                <li
+                  key={note._id || idx}
+                  className="px-6 py-4 hover:bg-glass-weak transition-colors duration-200"
+                >
+                  <div className="flex items-start gap-3.5">
+                    <Avatar
+                      name={note.from || "S"}
+                      size="md"
+                      tone="peach"
+                      className="mt-0.5"
+                    />
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <span className="text-[12px] font-medium text-secondary">
+                          {note.from || "System"}
                         </span>
-                      )}
+                        {note.timestamp && (
+                          <span className="flex items-center gap-1 text-[11px] text-muted">
+                            <LuClock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                            {formatDate(note.timestamp)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[13px] sm:text-[14px] text-ink leading-relaxed">
+                        {note.message}
+                      </p>
                     </div>
-                    <p className="text-[13px] sm:text-[14px] text-ink leading-relaxed">
-                      {note.message}
-                    </p>
+
+                    {relatedAccountId && (
+                      <Button
+                        variant="icon"
+                        size="sm"
+                        to={`/my-accounts/${relatedAccountId}`}
+                        title="Go to account"
+                        aria-label="Go to account"
+                        className="shrink-0 self-center text-accent"
+                      >
+                        <LuArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
+                      </Button>
+                    )}
                   </div>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
       </GlassCard>

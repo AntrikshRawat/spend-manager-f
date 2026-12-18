@@ -152,7 +152,7 @@ export default function About() {
 
           <div className="flex flex-wrap gap-2">
             <a
-              href="mailto:antrikshrawat2@gmail.com"
+              href="mailto:contact@anthrix.in"
               className="sense-focus-ring rounded-pill"
             >
               <Button variant="secondary" size="sm" leadingIcon={LuMail}>
@@ -160,13 +160,13 @@ export default function About() {
               </Button>
             </a>
             <a
-              href="https://antrikshrawat.me"
+              href="https://anthrix.in"
               target="_blank"
               rel="noopener noreferrer"
               className="sense-focus-ring rounded-pill"
             >
               <Button variant="secondary" size="sm" leadingIcon={LuGlobe}>
-                antrikshrawat.me
+                Portfolio
               </Button>
             </a>
             <a

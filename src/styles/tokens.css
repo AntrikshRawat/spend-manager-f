@@ -424,6 +424,7 @@ body {
   min-height: 48px !important;
   font-size: 13px !important;
   font-weight: 500 !important;
+  overflow: hidden !important;
 }
 
 .Toastify__toast-icon svg {
@@ -439,9 +440,24 @@ body {
   color: var(--text) !important;
 }
 
+.Toastify__progress-bar--wrp {
+  left: 22px !important;
+  right: 22px !important;
+  width: auto !important;
+  bottom: 0 !important;
+  height: 2px !important;
+  border-radius: var(--radius-pill) !important;
+}
+
+.Toastify__progress-bar--bg {
+  background: var(--accent) !important;
+  opacity: 0.18 !important;
+}
+
 .Toastify__progress-bar {
   background: var(--accent) !important;
   height: 2px !important;
+  border-radius: var(--radius-pill) !important;
 }
 
 /* Google OAuth pill polish */

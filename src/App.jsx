@@ -5,6 +5,7 @@ import { RouterProvider } from "react-router-dom";
 import { Suspense, useEffect } from "react";
 import { router } from "./Routers";
 import useUserStore from "./store/useUserStore";
+import useAccountStore from "./store/useAccountStore";
 import socket from "./socket";
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
     if (!userId) return;
 
     const updateFunction = () => {
+      useAccountStore.getState().fetchAndUpdateAccounts();
       window.dispatchEvent(new CustomEvent("updateEvent"));
     };
 
